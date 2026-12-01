@@ -94,6 +94,7 @@
 .fmrun-hero-box { position:relative; overflow:hidden; }
 .fmrun-hero-frame { position:absolute; left:0; top:0; transform-origin:0 0; flex:none; }
 .fmrun-narrow .fmrun-side { display:none !important; }
+.fmrun-hero-frame .fmrun-hero-opt { display:none !important; }
 .fmrun-node { background:#fff; border:1px solid #E6E7EE; }
 .fmrun-node-agent { background:#EEECFF; border:1px solid #C9C2FF; box-shadow:0 0 0 5px rgba(101,87,255,.12); }
 .fmrun-strip-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
