@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.5. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.6. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.5';
+  var VERSION = '1.3.6';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -308,10 +308,10 @@ const FRAMES = {
     const paths = c.paths ? '<div class="' + V.cls('path') + '" style="display:flex;flex-direction:column;gap:7px;margin-top:2px;padding:6px 8px;margin-left:-8px;margin-right:-8px;border-radius:10px"><span style="font-size:11px;font-weight:900;color:#6B6E83">Path</span><div style="display:flex;gap:8px">' +
       c.paths.map((p) => '<div style="flex:1;min-width:0;border-radius:9px;padding:7px 10px;line-height:1.3;' + (p.chosen ? 'background:#6557FF;color:#fff;border:1px solid #6557FF' : 'background:#fff;color:#9A9CB0;border:1px solid #E6E7EE') + '"><div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:900">' + (p.chosen ? svg(CHECK, 12, '#fff', 3.2) : '') + esc(p.label) + '</div><div style="font-size:11.5px;' + (p.chosen ? 'opacity:.85' : '') + '">' + esc(p.text || '') + '</div></div>').join('') + '</div></div>' : '';
     return '<div style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-fh">' + fmLogo(20) + '<b>FlowMate · Agent workspace</b></div>' +
-      '<div style="flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0"><div style="background:#FBFBFD;border-right:1px solid #E6E7EE;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="font-size:11px;font-weight:900;color:#6557FF">Your skill</div>' +
+      '<div class="fmrun-ws-grid" style="flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0"><div style="background:#FBFBFD;border-right:1px solid #E6E7EE;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="font-size:11px;font-weight:900;color:#6557FF">Your skill</div>' +
       '<div class="' + V.mark('rules') + '" style="background:#fff;border:1px solid #E6E7EE;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="font-weight:900;font-size:15px">' + esc(c.rulesTitle) + '</div><div style="display:flex;flex-direction:column;gap:2px;color:#3A3C55">' + rules + '</div></div>' +
       '<div style="font-size:11px;font-weight:900;color:#6B6E83;margin-top:6px">Memory</div><div class="' + V.cls('memory') + '" style="display:flex;flex-direction:column;gap:6px;color:#3A3C55">' + mem + '</div></div>' +
-      '<div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5"><div style="font-size:20px;font-weight:900">' + esc(c.outputTitle) + '</div>' + out + paths + '</div></div></div>';
+      '<div class="fmrun-ws-out" style="padding:24px 28px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5"><div class="fmrun-ws-ot" style="font-size:20px;font-weight:900">' + esc(c.outputTitle) + '</div>' + out + paths + '</div></div></div>';
   },
 
   'crm-record'(c, V, step) {
@@ -932,6 +932,25 @@ function renderCard(s, state) {
     '<div class="fmrun-rr"><div class="fmrun-rr-head"><div class="fmrun-rr-title">' + esc(st.title) + '</div>' + badge + '</div><div class="fmrun-frame">' + renderFrame(st, V) + '</div></div></div>';
 }
 
+/* Compact layout for phones (v1.3.6): the app screen on top at full width, the current step below, step dots. */
+function renderCompact(s, state) {
+  const { si, active, final } = state;
+  const st = s.steps[si], n = s.steps.length;
+  const V = keyState(st, active, final);
+  const badge = final ? BADGE.end(s.end?.badge || 'Done') : active < 0 ? (st.lines[0].type === 'judgment' ? BADGE.agent() : BADGE.rules()) : (st.lines[active].type === 'judgment' ? BADGE.agent() : BADGE.rules());
+  const app = APPS[st.app] || { n: st.app };
+  const lines = final ? '' : st.lines.map((l, j) => '<div class="fmrun-ln ' + (l.type === 'judgment' ? 'fmrun-j' : 'fmrun-r') + (j === active ? ' fmrun-cur' : '') + (j > active ? ' fmrun-pending' : '') + '"><span>' + (l.type === 'judgment' ? agentIc(14, '#6557FF') : svg('M5 12h14M13 6l6 6-6 6', 13, '#A3A5B6', 2.4)) + '<span class="fmrun-lt">' + esc(l.text) + '</span></span></div>').join('');
+  const res = final ? '<div class="fmrun-res">' + esc(st.result) + '</div>' : '';
+  const dots = s.steps.map((x, i) => '<button type="button" class="fmrun-dot' + (i === si && !final ? ' fmrun-dot-on' : '') + (i < si || final ? ' fmrun-dot-done' : '') + '" data-i="' + i + '" aria-label="' + esc('Play from step ' + (i + 1) + ': ' + x.title) + '"></button>').join('');
+  return '<div class="fmrun-cc"><div class="fmrun-cc-head">' + fmLogo(26) + '<div class="fmrun-cc-title">' + esc(s.title) + '</div></div>' +
+    '<div class="fmrun-cc-trig">' + svg('M13 2L4 14h7l-1 8 9-12h-7z', 13, '#6B6E83', 2.2) + '<span>' + esc(s.trigger.label) + ' · <b>' + esc(s.trigger.time) + '</b></span></div>' +
+    '<div class="fmrun-cc-box"><div class="fmrun-frame fmrun-cc-frame">' + renderFrame(st, V) + '</div></div>' +
+    '<div class="fmrun-cc-step"><div class="fmrun-cc-sh"><span class="fmrun-cc-n">' + (final ? 'Run complete' : 'Step ' + (si + 1) + ' of ' + n) + '</span>' + badge + '</div>' +
+    '<div class="fmrun-verb">' + esc(st.title) + '</div><div class="fmrun-in"><span style="display:flex;align-items:center;gap:5px">in ' + appChip(st.app, 14) + '<b>' + esc(app.n) + '</b></span></div>' +
+    '<div class="fmrun-cc-lines">' + lines + res + '</div></div>' +
+    '<div class="fmrun-cc-dots" role="group" aria-label="Steps">' + dots + '</div></div>';
+}
+
 function heroStep(s) {
   const n = s.hero && Number(s.hero.step);
   return (n >= 1 && s.steps[n - 1]) || s.steps[s.steps.length - 1];
@@ -949,7 +968,7 @@ function renderHero(s) {
 
 
   /* ---------- Player ---------- */
-  var MIN_SCALE = 0.6, CARD_W = 1282, CARD_H = 642;
+  var MIN_SCALE = 0.6, CARD_W = 1282, CARD_H = 642, COMPACT_MAX = 760;
   var reduced = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   function Player(root, script) {
@@ -975,14 +994,14 @@ function renderHero(s) {
       self.draw(true);
     };
     this.inner.addEventListener('click', function (e) {
-      var r = e.target.closest && e.target.closest('.fmrun-row'); if (r) go(Number(r.getAttribute('data-i')));
+      var r = e.target.closest && e.target.closest('.fmrun-row,.fmrun-dot'); if (r) go(Number(r.getAttribute('data-i')));
     });
     this.kbd = false;
     this.inner.addEventListener('pointerdown', function () { self.kbd = false; });
     this.inner.addEventListener('keydown', function (e) {
       self.kbd = true;
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      var r = e.target.closest && e.target.closest('.fmrun-row'); if (!r) return;
+      var r = e.target.closest && e.target.closest('.fmrun-row,.fmrun-dot'); if (!r) return;
       e.preventDefault(); go(Number(r.getAttribute('data-i')));
     });
     this.pp.addEventListener('click', function () {
@@ -1004,6 +1023,22 @@ function renderHero(s) {
   }
   Player.prototype.fit = function () {
     var fw = this.stage.clientWidth || CARD_W;
+    var compact = fw < COMPACT_MAX;
+    if (compact !== this.compact) {
+      this.compact = compact;
+      this.root.classList.toggle('fmrun-compact', compact);
+      this.root.classList.toggle('fmrun-narrow', compact);
+      this.lastKey = '';
+      if (this.tl) this.draw(true);
+    }
+    if (compact) {
+      this.inner.style.transform = 'none';
+      this.box.style.width = ''; this.box.style.height = ''; this.box.style.marginLeft = '0';
+      this.stage.style.overflowX = 'hidden';
+      this.hint.hidden = true;
+      this.sizeCompact();
+      return;
+    }
     var sc = Math.max(MIN_SCALE, Math.min(1, fw / CARD_W));
     var scrolls = fw < CARD_W * MIN_SCALE;
     this.inner.style.transform = 'scale(' + sc + ')';
@@ -1012,6 +1047,14 @@ function renderHero(s) {
     this.box.style.marginLeft = scrolls ? '0' : Math.max(0, (fw - CARD_W * sc) / 2) + 'px';
     this.stage.style.overflowX = scrolls ? 'auto' : 'hidden';
     this.hint.hidden = !scrolls;
+  };
+  /* Compact: the frame is laid out at a narrow app width (like the hero result) and scaled to the card width. */
+  Player.prototype.sizeCompact = function () {
+    var box = this.inner.querySelector('.fmrun-cc-box'), fr = box && box.firstChild;
+    if (!fr) return;
+    var cw = box.clientWidth || 320, nw = Math.max(420, Math.round(cw / 0.78)), nh = 400, sc = Math.min(1, cw / nw);
+    fr.style.width = nw + 'px'; fr.style.height = nh + 'px'; fr.style.transform = 'scale(' + sc + ')';
+    box.style.height = Math.round(nh * sc) + 'px';
   };
   Player.prototype.start = function () {
     if (this.raf) return;
@@ -1032,9 +1075,10 @@ function renderHero(s) {
     if (key === this.lastKey && !force) return;
     this.lastKey = key;
     var ae = document.activeElement, fi = this.kbd && ae && this.inner.contains(ae) && ae.getAttribute('data-i');
-    this.inner.innerHTML = renderCard(s, state);
+    this.inner.innerHTML = this.compact ? renderCompact(s, state) : renderCard(s, state);
+    if (this.compact) this.sizeCompact();
     if (fi !== null && fi !== false && fi !== undefined) {
-      var fr = this.inner.querySelector('.fmrun-row[data-i="' + fi + '"]');
+      var fr = this.inner.querySelector('.fmrun-row[data-i="' + fi + '"],.fmrun-dot[data-i="' + fi + '"]');
       if (fr) try { fr.focus({ preventScroll: true }); } catch (e) { fr.focus(); }
     }
     var scroll = this.inner.querySelector('.fmrun-rl-scroll');
