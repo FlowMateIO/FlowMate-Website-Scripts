@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.6. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.7. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.6';
+  var VERSION = '1.3.7';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -271,7 +271,9 @@ function slackChat(c, V, step) {
     '<div style="height:34px;flex:none;display:flex;align-items:flex-end;gap:16px;padding:0 18px;border-bottom:1px solid #E8E8E8;font-size:12.5px;color:#616061"><span style="color:#1D1C1D;font-weight:700;border-bottom:2px solid #1D1C1D;padding-bottom:7px">Messages</span><span style="padding-bottom:9px">Files & links</span><span style="padding-bottom:9px">Pins</span></div>' +
     '<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 0">' + msgs + '</div>' +
     '<div style="flex:none;margin:0 18px 14px;border:1px solid #BBBABB;border-radius:8px;overflow:hidden"><div style="height:28px;background:#F8F8F8;display:flex;align-items:center;gap:12px;padding:0 10px;color:#868686;font-size:12px;font-weight:700"><b>B</b><i>I</i><s>S</s></div><div style="padding:9px 12px;font-size:13px;color:#868686">Message ' + (c.appDm ? '' : '#') + esc(chName) + '</div></div></div>';
-  return '<div class="fmrun-sl" style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-sl-top"><span class="fmrun-sl-search">' + ic(P.search, 12) + 'Search ' + esc(WS.n) + '</span></div><div style="flex:1;min-height:0;display:flex">' + rail + side + main + '</div></div>';
+  // content.me: the person whose Slack this is (cast ID), shown top right like Slack's own profile photo, with a green presence dot.
+  const me = c.me ? '<span title="' + esc((CAST[c.me] || { n: c.me }).n) + '" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex"><span style="display:flex;border-radius:6px;overflow:hidden">' + avatar(c.me, 22).replace('class="fmrun-av"', 'class="fmrun-av" data-fmrun-me') + '</span><span style="position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;background:#2BAC76;border:2px solid #350D36"></span></span>' : '';
+  return '<div class="fmrun-sl" style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-sl-top" style="position:relative"><span class="fmrun-sl-search">' + ic(P.search, 12) + 'Search ' + esc(WS.n) + '</span>' + me + '</div><div style="flex:1;min-height:0;display:flex">' + rail + side + main + '</div></div>';
 }
 SKINS.chat = { slack: slackChat };
 
