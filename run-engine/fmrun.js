@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.4. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.5. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.4';
+  var VERSION = '1.3.5';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -240,7 +240,7 @@ SKINS.CampaignLeads = { lemlist: lemlistCampaign };
 function slackChat(c, V, step) {
   const ic = (d, s) => '<svg width="' + (s || 15) + '" height="' + (s || 15) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="' + d + '"/></svg>';
   const P = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', dm: 'M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4z', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', files: 'M8 3h8l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' };
-  const ch = c.channel || '# marketing';
+  const ch = c.appDm ? 'FlowMate' : (c.channel || '# marketing');
   const chName = ch.replace(/^#\s*/, '');
   const rail = '<div class="fmrun-sl-rail">' + wsTile(32, 8, '#fff', '#350D36') +
     [['home', 'Home', 1], ['dm', 'DMs'], ['bell', 'Activity'], ['files', 'Files']].map((x) => '<span class="fmrun-sl-ri' + (x[2] ? ' fmrun-sl-ri-on' : '') + '"><span class="fmrun-sl-rib">' + ic(P[x[0]], 15) + '</span>' + x[1] + '</span>').join('') + '</div>';
@@ -248,9 +248,9 @@ function slackChat(c, V, step) {
   const dm = (name) => '<div class="fmrun-sl-ch">' + initials(name, 16) + '<span>' + esc(name) + '</span></div>';
   const side = '<div class="fmrun-side fmrun-sl-side"><div style="display:flex;align-items:center;justify-content:space-between;padding:2px 10px 10px"><b style="font-size:15px;color:#fff">' + esc(WS.n) + ' ▾</b></div>' +
     '<div class="fmrun-sl-find">' + ic(P.search, 12) + 'Find a conversation...</div>' +
-    '<div class="fmrun-sl-sec">Channels</div>' + chan('general') + chan(chName, true) + chan('sales') + chan('leadership', false, true) + chan('signups') +
-    '<div class="fmrun-sl-sec">Direct messages</div>' + dm('Tom Becker') + dm('Lena Kraus') + dm('Maya Singh') +
-    '<div class="fmrun-sl-sec">Apps</div><div class="fmrun-sl-ch" style="color:#fff;font-weight:700">' + fmLogo(16) + '<span>FlowMate</span><span style="margin-left:auto;background:#2BAC76;color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 6px">1</span></div></div>';
+    '<div class="fmrun-sl-sec">Channels</div>' + (c.appDm ? chan('general') + chan('sales') + chan('inbound') + chan('leadership', false, true) : chan('general') + chan(chName, true) + chan('sales') + chan('leadership', false, true) + chan('signups')) +
+    '<div class="fmrun-sl-sec">Direct messages</div>' + (c.dms || ['Tom Becker', 'Lena Kraus', 'Maya Singh']).map((n) => dm(n)).join('') +
+    '<div class="fmrun-sl-sec">Apps</div><div class="fmrun-sl-ch' + (c.appDm ? ' fmrun-sl-ch-on' : '') + '" style="color:#fff;font-weight:700">' + fmLogo(16) + '<span>FlowMate</span><span style="margin-left:auto;background:#2BAC76;color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 6px">1</span></div></div>';
   const msgs = (c.messages || []).map((m, i) => {
     const isApp = !!m.app || /flowmate/i.test(m.author || '');
     const head = '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:13.5px;font-weight:800">' + esc(m.author) + '</b>' + (isApp ? '<span class="fmrun-sl-app">APP</span>' : '') + '<span style="font-size:11.5px;color:#616061">' + esc(m.time) + '</span></div>';
@@ -267,10 +267,10 @@ function slackChat(c, V, step) {
     return day + '<div class="' + V.cls('message-' + (i + 1)) + '" style="display:flex;gap:9px;align-items:flex-start;padding:6px 18px">' + avatarHtml + '<div style="min-width:0;flex:1">' + head + '<div style="font-size:13.5px;line-height:1.46;color:#1D1C1D;margin-top:1px">' + esc(m.text).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#1264A3;background:rgba(29,155,209,.12);border-radius:3px;padding:0 2px;font-weight:600">@$1</span>') + '</div>' + card + acts + '</div></div>';
   }).join('');
   const main = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff">' +
-    '<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid #E8E8E8"><b style="font-size:15px;font-weight:800"># ' + esc(chName) + '</b><span style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;color:#616061;border:1px solid #DDDDDD;border-radius:6px;padding:2px 7px">' + initials('Tom Becker', 14) + initials('Lena Kraus', 14) + ' 8</span></div>' +
+    (c.appDm ? '<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid #E8E8E8"><span style="width:22px;height:22px;border-radius:5px;background:#EEECFF;display:flex;align-items:center;justify-content:center">' + fmLogo(16) + '</span><b style="font-size:15px;font-weight:800">FlowMate</b><span class="fmrun-sl-app">APP</span></div>' : '<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid #E8E8E8"><b style="font-size:15px;font-weight:800"># ' + esc(chName) + '</b><span style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;color:#616061;border:1px solid #DDDDDD;border-radius:6px;padding:2px 7px">' + initials('Tom Becker', 14) + initials('Lena Kraus', 14) + ' 8</span></div>') +
     '<div style="height:34px;flex:none;display:flex;align-items:flex-end;gap:16px;padding:0 18px;border-bottom:1px solid #E8E8E8;font-size:12.5px;color:#616061"><span style="color:#1D1C1D;font-weight:700;border-bottom:2px solid #1D1C1D;padding-bottom:7px">Messages</span><span style="padding-bottom:9px">Files & links</span><span style="padding-bottom:9px">Pins</span></div>' +
     '<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 0">' + msgs + '</div>' +
-    '<div style="flex:none;margin:0 18px 14px;border:1px solid #BBBABB;border-radius:8px;overflow:hidden"><div style="height:28px;background:#F8F8F8;display:flex;align-items:center;gap:12px;padding:0 10px;color:#868686;font-size:12px;font-weight:700"><b>B</b><i>I</i><s>S</s></div><div style="padding:9px 12px;font-size:13px;color:#868686">Message #' + esc(chName) + '</div></div></div>';
+    '<div style="flex:none;margin:0 18px 14px;border:1px solid #BBBABB;border-radius:8px;overflow:hidden"><div style="height:28px;background:#F8F8F8;display:flex;align-items:center;gap:12px;padding:0 10px;color:#868686;font-size:12px;font-weight:700"><b>B</b><i>I</i><s>S</s></div><div style="padding:9px 12px;font-size:13px;color:#868686">Message ' + (c.appDm ? '' : '#') + esc(chName) + '</div></div></div>';
   return '<div class="fmrun-sl" style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-sl-top"><span class="fmrun-sl-search">' + ic(P.search, 12) + 'Search ' + esc(WS.n) + '</span></div><div style="flex:1;min-height:0;display:flex">' + rail + side + main + '</div></div>';
 }
 SKINS.chat = { slack: slackChat };
@@ -304,11 +304,14 @@ const FRAMES = {
     const out = V.on('output')
       ? (c.output || []).map((o, i) => '<div class="' + V.enter('output') + '" style="animation-delay:' + (i * 0.25) + 's"><span style="font-size:11px;font-weight:900;color:' + (/blocker/i.test(o.label) ? '#D2453B' : '#6B6E83') + '">' + esc(o.label) + '</span><br>' + esc(o.text) + '</div>').join('')
       : '<div style="display:flex;flex-direction:column;gap:10px"><span class="fmrun-sk" style="width:70%"></span><span class="fmrun-sk" style="width:85%"></span><span class="fmrun-sk" style="width:55%"></span></div>';
+    /* Optional paths: the options the agent can choose between, the chosen one lit (key "path"). */
+    const paths = c.paths ? '<div class="' + V.cls('path') + '" style="display:flex;flex-direction:column;gap:7px;margin-top:2px;padding:6px 8px;margin-left:-8px;margin-right:-8px;border-radius:10px"><span style="font-size:11px;font-weight:900;color:#6B6E83">Path</span><div style="display:flex;gap:8px">' +
+      c.paths.map((p) => '<div style="flex:1;min-width:0;border-radius:9px;padding:7px 10px;line-height:1.3;' + (p.chosen ? 'background:#6557FF;color:#fff;border:1px solid #6557FF' : 'background:#fff;color:#9A9CB0;border:1px solid #E6E7EE') + '"><div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:900">' + (p.chosen ? svg(CHECK, 12, '#fff', 3.2) : '') + esc(p.label) + '</div><div style="font-size:11.5px;' + (p.chosen ? 'opacity:.85' : '') + '">' + esc(p.text || '') + '</div></div>').join('') + '</div></div>' : '';
     return '<div style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-fh">' + fmLogo(20) + '<b>FlowMate · Agent workspace</b></div>' +
       '<div style="flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0"><div style="background:#FBFBFD;border-right:1px solid #E6E7EE;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="font-size:11px;font-weight:900;color:#6557FF">Your skill</div>' +
       '<div class="' + V.mark('rules') + '" style="background:#fff;border:1px solid #E6E7EE;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="font-weight:900;font-size:15px">' + esc(c.rulesTitle) + '</div><div style="display:flex;flex-direction:column;gap:2px;color:#3A3C55">' + rules + '</div></div>' +
       '<div style="font-size:11px;font-weight:900;color:#6B6E83;margin-top:6px">Memory</div><div class="' + V.cls('memory') + '" style="display:flex;flex-direction:column;gap:6px;color:#3A3C55">' + mem + '</div></div>' +
-      '<div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5"><div style="font-size:20px;font-weight:900">' + esc(c.outputTitle) + '</div>' + out + '</div></div></div>';
+      '<div style="padding:24px 28px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5"><div style="font-size:20px;font-weight:900">' + esc(c.outputTitle) + '</div>' + out + paths + '</div></div></div>';
   },
 
   'crm-record'(c, V, step) {
@@ -614,13 +617,19 @@ function hubspotRecord(c, V, step) {
   const tab = (t, on) => '<span style="flex:1;text-align:center;padding:8px 0;font-size:12px;color:' + INK + ';' + (on ? 'background:#fff;font-weight:700' : 'background:#F5F8FA') + ';border-right:1px solid ' + LINE + '">' + esc(t) + '</span>';
   const hl = (l, v) => '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;color:' + SUB + ';text-transform:uppercase;letter-spacing:.04em">' + esc(l) + '</span><span style="font-size:12.5px;color:' + INK + ';font-weight:600;display:flex;align-items:center;gap:5px">' + v + '</span></div>';
   const nt = c.note;
+  const isTask = !!(nt && /task/i.test(nt.kind || ''));
   const TEAL = '#0091AE';
   const midNote = nt ? '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">' + card('<div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;min-height:0">' +
       '<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:6px;border:1px solid #CBD6E2;border-radius:4px;padding:4px 9px;font-size:11.5px;color:' + SUB + '">Search activities' + lic(IC.search, 11, TEAL) + '</span><span style="font-size:11px;font-weight:600;color:' + INK + ';background:#EAF0F6;border:1px solid #CBD6E2;border-radius:4px;padding:4px 9px">Collapse all ▾</span></div>' +
-      '<div style="display:flex;gap:14px;border-bottom:1px solid ' + LINE + ';font-size:12px;color:' + INK + '">' + ['Activity', 'Notes', 'Emails', 'Calls', 'Tasks', 'Meetings'].map((t) => '<span style="padding:6px 1px;' + (t === 'Notes' ? 'font-weight:700;box-shadow:inset 0 -2px 0 ' + INK : 'color:' + SUB) + '">' + t + '</span>').join('') + '</div>' +
+      '<div style="display:flex;gap:14px;border-bottom:1px solid ' + LINE + ';font-size:12px;color:' + INK + '">' + ['Activity', 'Notes', 'Emails', 'Calls', 'Tasks', 'Meetings'].map((t) => '<span style="padding:6px 1px;' + (t === (isTask ? 'Tasks' : 'Notes') ? 'font-weight:700;box-shadow:inset 0 -2px 0 ' + INK : 'color:' + SUB) + '">' + t + '</span>').join('') + '</div>' +
       '<div style="font-size:11px;color:' + SUB + '">Filter by: <span style="color:' + TEAL + ';font-weight:600">Filter activity (14/22) ▾</span>&nbsp;&nbsp;<span style="color:' + TEAL + ';font-weight:600">All users ▾</span></div>' +
       '<b style="font-size:12px;color:' + INK + '">' + esc(nt.month || 'November 2026') + '</b>' +
-      (V.on('note')
+      (V.on('note') && isTask
+        ? '<div class="' + V.mark('note') + V.enter('note') + '" style="border:1px solid ' + LINE + ';border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff"><div style="display:flex;align-items:center;gap:6px;font-size:11px;color:' + INK + ';white-space:nowrap">' + lic(IC.task, 12, SUB) + '<span><b>Task</b> assigned to ' + esc(owner.n) + '</span></div>' +
+          '<div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid #7C98B6;flex:none"></span><b style="flex:1;font-size:13px;color:' + INK + '">' + esc(nt.title) + '</b>' + (nt.priority ? '<span style="font-size:10.5px;font-weight:700;color:#B9362E;background:#FDE8E7;border-radius:3px;padding:2px 6px;white-space:nowrap">' + esc(nt.priority) + '</span>' : '') + '</div>' +
+          '<div style="margin-left:24px;display:flex;align-items:center;gap:5px;font-size:11.5px;color:' + SUB + '">' + lic(IC.cal, 11, SUB) + esc(nt.meta) + '</div>' +
+          '<div style="margin-left:24px;display:flex;flex-direction:column;gap:3px">' + nt.lines.map((l) => '<span style="font-size:12px;line-height:1.45;color:' + INK + '">' + esc(l) + '</span>').join('') + '</div></div>'
+        : V.on('note')
         ? '<div class="' + V.mark('note') + V.enter('note') + '" style="border:1px solid rgba(242,84,91,.45);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;background:rgba(242,84,91,.06)"><div style="display:flex;align-items:center;gap:6px;font-size:11px;color:' + INK + ';white-space:nowrap">' + avatar(c.owner, 16) + '<span><b>Note</b> by ' + esc(owner.n) + '</span><span style="margin-left:auto;color:' + SUB + '">' + esc(nt.meta) + '</span></div><b style="font-size:12.5px;color:' + INK + '">' + esc(nt.title) + '</b>' + nt.lines.map((l) => '<span style="font-size:12px;line-height:1.45;color:' + INK + '">' + esc(l) + '</span>').join('') + '</div>'
         : '<div style="border:1px solid ' + LINE + ';border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:7px"><span class="fmrun-sk" style="width:45%"></span><span class="fmrun-sk" style="width:85%"></span><span class="fmrun-sk" style="width:70%"></span></div>') +
       (nt.next ? '<div style="border:1px solid ' + LINE + ';border-radius:4px;padding:9px 12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:' + SUB + '"><span style="color:' + INK + '"><b>' + esc(nt.next.kind) + '</b> by ' + esc(nt.next.by) + '</span><span style="white-space:nowrap">' + esc(nt.next.when) + '</span></div><span style="font-size:12px;color:' + TEAL + '">' + esc(nt.next.title) + '</span></div>' : '') +
@@ -639,17 +648,26 @@ function hubspotRecord(c, V, step) {
   const side = (title, inner) => card('<div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:' + INK + '"><b>⌄ ' + esc(title) + '</b><span style="font-size:11px;font-weight:600">+ Add</span></div>' + inner + '</div>');
   const cName = contactF ? contactF.value.split(',')[0] : '';
   const cRole = contactF ? (contactF.value.split(',')[1] || '').trim() : '';
-  const right = '<div class="fmrun-side" style="width:190px;flex:none;display:flex;flex-direction:column;gap:8px">' +
+  /* Data-driven side panels (content.panels: title, items: name, sub, email); without panels the old fixed set stays. */
+  const panels = c.panels ? c.panels.map((p) => side(p.title, (p.items || []).length ? p.items.map((it) => '<div style="display:flex;gap:8px;align-items:flex-start">' + initials(it.name, 24, '#7C98B6') + '<span style="min-width:0;line-height:1.35;font-size:11.5px;color:' + INK + '"><b style="display:block;color:#0091AE">' + esc(it.name) + '</b><span style="color:' + SUB + '">' + esc(it.sub || '') + '</span>' + (it.email ? '<br>' + esc(it.email) : '') + '</span></div>').join('') : '<span style="font-size:11.5px;color:' + SUB + ';line-height:1.4">' + esc(p.empty || '') + '</span>')).join('') : null;
+  const right = panels !== null ? '<div class="fmrun-side' + (isTask ? ' fmrun-hero-opt' : '') + '" style="width:190px;flex:none;display:flex;flex-direction:column;gap:8px">' + panels + '</div>' : '<div class="fmrun-side" style="width:190px;flex:none;display:flex;flex-direction:column;gap:8px">' +
     side('Contacts (1)', '<div style="display:flex;gap:8px;align-items:flex-start">' + initials(cName, 24, '#7C98B6') + '<span style="min-width:0;line-height:1.35;font-size:11.5px;color:' + INK + '"><b style="display:block;color:#0091AE">' + esc(cName) + '</b><span style="color:' + SUB + '">' + esc(cRole) + '</span><br>' + (emailF ? val(emailF) : '') + '</span></div>') +
     side('Deals (1)', '<div style="font-size:11.5px;line-height:1.4;color:' + INK + '"><b style="color:#0091AE">' + esc(co) + ' · Renewal</b><br><span style="color:' + SUB + '">Renewal · ' + esc((fields.find((f) => /renewal/i.test(f.label)) || {}).value || '') + '</span></div>') +
     side('Tickets (1)', '<div style="font-size:11.5px;line-height:1.4;color:' + INK + '"><b style="color:#0091AE">Handoff report export is empty</b><br><span style="color:' + SUB + '">Zendesk · New</span></div>') + '</div>';
   const nav = (t, d, on) => '<div style="display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:5px;font-size:11.5px;color:#fff;' + (on ? 'background:' + ACT : 'opacity:.85') + '">' + lic(d, 12, '#fff') + esc(t) + '</div>';
-  const leftNav = '<div class="fmrun-side" style="width:104px;flex:none;background:' + NAV + ';padding:8px 6px;display:flex;flex-direction:column;gap:2px">' + nav('Bookmarks', IC.layers) + '<div style="border-top:1px solid rgba(255,255,255,.18);margin:5px 4px"></div>' + nav('CRM', IC.user, true) + nav('Marketing', IC.mail) + nav('Content', IC.note) + nav('Sales', IC.chart) + nav('Service', IC.inbox) + '</div>';
+  const leftNav = '<div class="fmrun-side' + (isTask ? ' fmrun-hero-opt' : '') + '" style="width:104px;flex:none;background:' + NAV + ';padding:8px 6px;display:flex;flex-direction:column;gap:2px">' + nav('Bookmarks', IC.layers) + '<div style="border-top:1px solid rgba(255,255,255,.18);margin:5px 4px"></div>' + nav('CRM', IC.user, true) + nav('Marketing', IC.mail) + nav('Content', IC.note) + nav('Sales', IC.chart) + nav('Service', IC.inbox) + '</div>';
   const top = '<div style="height:36px;flex:none;background:' + NAV + ';display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.08)">' + appChip(step.app, 18) +
     '<span style="margin-left:72px;flex:1;max-width:330px;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.8);font-size:11.5px;border-radius:999px;padding:4px 12px">Search HubSpot' + lic(IC.search, 12, '#fff') + '</span>' +
     '<span style="margin-left:auto;display:flex;align-items:center;gap:7px;color:#fff;font-size:11.5px">' + wsTile(18, 9, '#FF7A59', '#fff') + esc(WS.n) + ' ▾</span></div>';
+  /* Optional search state (content.search: query): before the "record" key shows, the Companies list with no match. */
+  const recOn = !c.search || V.on('record');
+  const searchView = '<div style="flex:1;min-width:0;background:#fff;display:flex;flex-direction:column;border-top-left-radius:10px;overflow:hidden">' +
+    '<div style="padding:12px 16px 8px;display:flex;align-items:center;gap:10px"><b style="font-size:17px;color:' + INK + '">Companies</b><span style="font-size:11.5px;color:' + SUB + '">' + esc((c.search || {}).total || '1,284 records') + '</span><span style="margin-left:auto;background:#FF7A59;color:#fff;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:4px">Create company</span></div>' +
+    '<div style="padding:0 16px 10px;display:flex;gap:8px"><span class="' + V.mark('search') + '" style="display:flex;align-items:center;gap:7px;border:1px solid #7FD1DE;box-shadow:0 0 0 2px rgba(0,164,189,.15);border-radius:4px;padding:5px 10px;font-size:12px;color:' + INK + ';width:230px">' + lic(IC.search, 12, SUB) + esc((c.search || {}).query || '') + '</span><span style="border:1px solid #CBD6E2;border-radius:4px;padding:5px 10px;font-size:11.5px;color:' + SUB + '">Company owner ▾</span></div>' +
+    '<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;padding:8px 16px;background:#F5F8FA;border-top:1px solid ' + LINE + ';border-bottom:1px solid ' + LINE + ';font-size:10.5px;font-weight:700;color:' + INK + ';text-transform:uppercase;letter-spacing:.03em"><span>Name</span><span>Company owner</span><span>Lead status</span><span>Create date</span></div>' +
+    '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:' + SUB + ';font-size:12.5px">' + lic(IC.search, 26, '#B4C3D3') + '<b style="color:' + INK + ';font-size:13px">No companies match this search.</b><span>Check the spelling or create a new record.</span></div></div>';
   return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + top +
-    '<div style="flex:1;min-height:0;display:flex">' + leftNav + '<div style="flex:1;min-width:0;background:#F0F3F6;padding:10px;display:flex;gap:8px;min-height:0;border-top-left-radius:10px">' + left + mid + right + '</div></div></div>';
+    '<div style="flex:1;min-height:0;display:flex">' + leftNav + (recOn ? '<div class="' + (c.search ? V.enter('record') : '') + '" style="flex:1;min-width:0;background:#F0F3F6;padding:10px;display:flex;gap:8px;min-height:0;border-top-left-radius:10px">' + left + mid + right + '</div>' : searchView) + '</div></div>';
 }
 SKINS['crm-record'] = Object.assign(SKINS['crm-record'] || {}, { hubspot: hubspotRecord });
 
@@ -770,6 +788,86 @@ function outlookEmail(c, V, step) {
     '<div style="flex:1;min-height:0;display:flex">' + rail + folders + listPane + reading + '</div></div>';
 }
 SKINS.email = Object.assign(SKINS.email || {}, { outlook: outlookEmail });
+
+/* ---------- FormResponse (custom, candidate frame type "form-response"): Typeform ---------- */
+/* Left: the customer's own form (brand colors from the workspace), on its last question. Right: Typeform's results
+   view with the new response. Keys: response (the response card appears), answers (the answers fill in, one after
+   another), intent (one highlight around the answers marked key, which come last in answers). */
+function typeformResponse(c, V, step) {
+  const f = c.form || {}, q = f.question || {};
+  const BG = f.bg || '#1F4D3A', ACC = f.accent || '#A8E6C1', INK = '#262627', SUB = '#6E6E73', LINE = '#E6E6E6';
+  const choices = (q.choices || []).map((ch, i) => {
+    const on = i === q.selected;
+    return '<div style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:5px;border:1px solid ' + (on ? ACC : 'rgba(168,230,193,.45)') + ';background:' + (on ? 'rgba(168,230,193,.28)' : 'rgba(168,230,193,.1)') + ';color:#fff;font-size:13px">' +
+      '<span style="width:19px;height:19px;border-radius:3px;border:1px solid ' + ACC + ';display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;' + (on ? 'background:' + ACC + ';color:' + BG : 'color:' + ACC) + '">' + String.fromCharCode(65 + i) + '</span><span style="flex:1">' + esc(ch) + '</span>' + (on ? svg(CHECK, 14, ACC, 3) : '') + '</div>';
+  }).join('');
+  const arrow = (d) => '<span style="width:24px;height:22px;border-radius:4px;background:' + ACC + ';display:flex;align-items:center;justify-content:center">' + lic(d, 12, BG) + '</span>';
+  const form = '<div style="width:46%;flex:none;background:' + BG + ';position:relative;display:flex;flex-direction:column;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' +
+    '<div style="height:4px;background:rgba(255,255,255,.15)"><div style="height:4px;width:100%;background:' + ACC + '"></div></div>' +
+    '<div style="display:flex;align-items:center;gap:8px;padding:14px 18px">' + wsTile(24, 6, BG, '#F2C27B') + '<b style="color:#fff;font-size:13.5px">' + esc(WS.n) + '</b></div>' +
+    '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 26px 30px">' +
+    '<div style="color:#fff;font-size:16.5px;line-height:1.35;display:flex;gap:8px"><span style="color:' + ACC + ';font-size:12.5px;padding-top:3px;white-space:nowrap">' + esc(q.n || '') + ' →</span><span>' + esc(q.text) + ' *</span></div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px;margin-left:24px">' + choices + '</div>' +
+    '<span style="margin-left:24px;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:' + ACC + ';color:' + BG + ';font-weight:800;font-size:13px;padding:7px 14px;border-radius:5px">' + esc(f.button || 'Submit') + svg(CHECK, 13, BG, 3) + '</span></div>' +
+    '<div style="position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:4px">' + arrow('M6 15l6-6 6 6') + arrow('M6 9l6 6 6-6') + '<span style="margin-left:4px;background:' + ACC + ';color:' + BG + ';font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:4px">Powered by Typeform</span></div></div>';
+  const r = c.results || {};
+  const ans = r.answers || [];
+  const nKey = ans.filter((a) => a.key).length;
+  const row = (a, i) => '<div class="' + (V.on('answers') ? V.enter('answers') : 'fmrun-k-hidden') + '" style="animation-delay:' + (V.fresh('answers') ? (i * Math.min(0.32, V.dur * 0.7 / ans.length)).toFixed(2) : 0) + 's;padding:6px 0;border-bottom:1px solid #F1F1F1"><div style="font-size:11px;color:' + SUB + '">' + esc(a.q) + '</div><div style="font-size:12.5px;color:' + INK + ';line-height:1.4">' + esc(a.a) + '</div></div>';
+  const plain = ans.slice(0, ans.length - nKey).map(row).join('');
+  const keyed = '<div class="' + V.mark('intent') + '" style="border-radius:6px;padding:0 6px;margin:0 -6px">' + ans.slice(ans.length - nKey).map((a, i) => row(a, i + ans.length - nKey)).join('') + '</div>';
+  const card = V.on('response')
+    ? '<div class="' + V.enter('response') + '" style="flex:1;min-height:0;background:#fff;border:1px solid ' + LINE + ';border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;overflow:hidden">' +
+      '<div style="display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid ' + LINE + '">' + initials(r.name || '', 26) + '<div style="flex:1;min-width:0;line-height:1.3"><b style="font-size:13px;color:' + INK + '">' + esc(r.name) + '</b><div style="font-size:11px;color:' + SUB + '">' + esc(r.email) + '</div></div><span style="font-size:11px;color:' + SUB + ';white-space:nowrap">' + esc(r.when) + '</span></div>' +
+      '<div style="display:flex;flex-direction:column">' + plain + keyed + '</div></div>'
+    : '<div style="flex:1;background:#fff;border:1px solid ' + LINE + ';border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px"><span class="fmrun-sk" style="width:50%"></span><span class="fmrun-sk" style="width:80%"></span><span class="fmrun-sk" style="width:65%"></span></div>';
+  const tab = (t, on) => '<span style="padding:9px 1px;font-size:12px;' + (on ? 'color:' + INK + ';font-weight:700;box-shadow:inset 0 -2px 0 ' + INK : 'color:' + SUB) + '">' + esc(t) + '</span>';
+  const results = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#F7F7F6;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' +
+    '<div style="height:42px;flex:none;background:#fff;border-bottom:1px solid ' + LINE + ';display:flex;align-items:center;gap:9px;padding:0 14px">' + appChip(step.app, 18) + '<b style="font-size:12.5px;color:' + INK + ';white-space:nowrap">' + esc(r.formTitle || 'Demo request') + '</b><span style="margin-left:auto;display:flex;gap:14px">' + tab('Create') + tab('Share') + tab('Results', true) + '</span></div>' +
+    '<div style="flex:none;display:flex;gap:16px;padding:0 14px;background:#fff;border-bottom:1px solid ' + LINE + '">' + tab('Insights') + tab('Summary') + '<span style="padding:9px 1px;font-size:12px;color:' + INK + ';font-weight:700;box-shadow:inset 0 -2px 0 ' + INK + '">Responses <span class="' + (V.on('response') ? V.enter('response') : 'fmrun-k-hidden') + '" style="display:inline-block;background:#24292F;color:#fff;font-size:10px;padding:1px 6px;border-radius:9px;margin-left:3px">1 new</span></span></div>' +
+    '<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px">' + card + '</div></div>';
+  return '<div style="position:absolute;inset:0;display:flex">' + form + results + '</div>';
+}
+FRAMES.FormResponse = typeformResponse;
+SKINS.FormResponse = { typeform: typeformResponse };
+
+/* ---------- CompanyProfile (custom, candidate frame type "company-profile"): Apollo ---------- */
+/* Keys: info (the company facts fill in), signals (technologies, job postings and news appear), picks (one highlight
+   around the job postings and an agent pill on the picked technology). */
+function apolloCompany(c, V, step) {
+  const INK = '#1A1D23', SUB = '#6B7079', LINE = '#E8EAEE', BLUE = '#2B6BF3';
+  const nav = (t, on) => '<div style="padding:5px 9px;border-radius:6px;font-size:12px;color:' + (on ? INK : '#3F434B') + ';' + (on ? 'background:#EEF1F6;font-weight:600' : '') + '">' + esc(t) + '</div>';
+  const sec = (t) => '<div style="font-size:10.5px;color:#8A8F98;padding:9px 9px 3px">' + esc(t) + '</div>';
+  const side = '<div class="fmrun-side" style="width:150px;flex:none;background:#fff;border-right:1px solid ' + LINE + ';padding:12px 8px;display:flex;flex-direction:column">' +
+    '<div style="display:flex;align-items:center;gap:7px;padding:0 6px 10px">' + appChip(step.app, 20) + '<span style="flex:1;font-size:11px;color:#8A8F98;border:1px solid ' + LINE + ';border-radius:6px;padding:3px 6px">Quick search</span></div>' +
+    nav('Home') + sec('Prospect & enrich') + nav('People') + nav('Companies', true) + nav('Lists') + nav('Data enrichment') +
+    sec('Engage') + nav('Sequences') + nav('Emails') + nav('Calls') + sec('Win & close') + nav('Meetings') + nav('Deals') + '</div>';
+  const logo = '<span style="width:40px;height:40px;border-radius:9px;background:#FFF1E6;color:#C46A1B;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none">' + esc(String(c.name || '?').charAt(0)) + '</span>';
+  const btn = (t, pri) => '<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:7px;white-space:nowrap;' + (pri ? 'background:' + BLUE + ';color:#fff' : 'border:1px solid ' + LINE + ';color:' + INK + ';background:#fff') + '">' + t + '</span>';
+  const head = '<div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:10px">' +
+    '<div style="font-size:11.5px;color:' + SUB + '">Companies › <span style="color:' + INK + '">' + esc(c.name) + '</span></div>' +
+    '<div style="display:flex;align-items:center;gap:11px">' + logo + '<div style="flex:1;min-width:0;line-height:1.3"><b style="font-size:17px;color:' + INK + '">' + esc(c.name) + '</b><div style="font-size:11.5px;color:' + BLUE + '">' + esc(c.domain) + '<span style="color:' + SUB + '"> · ' + esc(c.tagline || '') + '</span></div></div>' +
+    btn(svg(SP, 11, '#fff', 2.4) + 'Run AI prompt', true) + btn('Save') + '</div>' +
+    '<div style="display:flex;gap:16px;border-bottom:1px solid ' + LINE + ';font-size:12px">' + ['Overview', 'Employees', 'Job postings', 'News', 'Technologies'].map((t, i) => '<span style="padding:6px 1px;' + (i === 0 ? 'color:' + INK + ';font-weight:600;box-shadow:inset 0 -2px 0 ' + INK : 'color:' + SUB) + '">' + t + '</span>').join('') + '</div></div>';
+  const card = (title, inner, extra) => '<div style="background:#fff;border:1px solid ' + LINE + ';border-radius:9px;padding:11px 13px;display:flex;flex-direction:column;gap:8px;' + (extra || '') + '"><b style="font-size:12.5px;color:' + INK + '">' + esc(title) + '</b>' + inner + '</div>';
+  const info = (c.info || []).map((f, i) => '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px"><span style="color:' + SUB + '">' + esc(f.label) + '</span>' +
+    (V.on('info') ? '<span class="' + V.enter('info') + '" style="animation-delay:' + (V.fresh('info') ? (i * 0.18).toFixed(2) : 0) + 's;font-weight:600;color:' + INK + ';text-align:right">' + esc(f.value) + '</span>' : '<span class="fmrun-sk" style="width:70px"></span>') + '</div>').join('');
+  const showS = V.on('signals'), showP = V.on('picks');
+  const chip = (t) => '<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:' + INK + ';background:#F3F4F7;border-radius:6px;padding:3px 8px;white-space:nowrap">' + esc(t) +
+    (showP && t === c.techPick ? '<span class="' + V.enter('picks') + '" style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#6557FF;background:#F0EEFF;border-radius:999px;padding:1px 6px">' + svg(SP, 9, '#6557FF', 2.6) + 'Fits your ICP</span>' : '') + '</span>';
+  const jobs = (c.jobs || []).map((j) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span style="color:' + INK + ';font-weight:600">' + esc(j.title) + '</span><span style="color:' + SUB + ';white-space:nowrap">' + esc(j.place) + ' · ' + esc(j.age) + '</span></div>').join('');
+  const news = (c.news || []).map((n) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="color:' + INK + '">' + esc(n.title) + '</span><span style="color:' + SUB + ';white-space:nowrap">' + esc(n.age) + '</span></div>').join('');
+  const lbl = (t) => '<span style="font-size:10.5px;color:#8A8F98">' + esc(t) + '</span>';
+  const signals = showS
+    ? '<div class="' + V.enter('signals') + '" style="display:flex;flex-direction:column;gap:9px">' + lbl('Technologies') + '<div style="display:flex;flex-wrap:wrap;gap:5px">' + (c.tech || []).map(chip).join('') + '</div>' +
+      lbl('Job postings (' + (c.jobs || []).length + ')') + '<div class="' + V.mark('picks') + '" style="border-radius:6px;padding:2px 6px;margin:-2px -6px">' + jobs + '</div>' + lbl('News') + news + '</div>'
+    : '<div style="display:flex;flex-direction:column;gap:10px"><span class="fmrun-sk" style="width:60%"></span><span class="fmrun-sk" style="width:85%"></span><span class="fmrun-sk" style="width:75%"></span><span class="fmrun-sk" style="width:50%"></span></div>';
+  const body = '<div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;padding:12px 16px;background:#F7F8FA;align-items:start">' +
+    '<div style="display:flex;flex-direction:column;gap:10px;min-width:0">' + card('Company info', info) + (c.people ? card('People (' + esc(c.peopleCount || c.people.length) + ')', c.people.map((pp, i) => '<div style="display:flex;align-items:center;gap:8px;font-size:12px">' + initials(pp.name, 22) + '<span style="flex:1;min-width:0;line-height:1.3"><b style="font-weight:600;color:' + INK + '">' + esc(pp.name) + '</b><br><span style="color:' + SUB + '">' + esc(pp.title) + '</span></span>' + (pp.note ? '<span style="font-size:10px;font-weight:700;color:#1F7A4D;background:#E6F6EC;border-radius:999px;padding:2px 7px;white-space:nowrap">' + esc(pp.note) + '</span>' : '') + '</div>').join('')) : '') + '</div>' + card('Signals', signals) + '</div>';
+  return '<div style="position:absolute;inset:0;display:flex;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#fff">' + side + '<div style="flex:1;min-width:0;display:flex;flex-direction:column">' + head + body + '</div></div>';
+}
+FRAMES.CompanyProfile = apolloCompany;
+SKINS.CompanyProfile = { apollo: apolloCompany };
 
 function renderFrame(step, V) {
   const f = step.frame || {};
@@ -1001,8 +1099,8 @@ function renderHero(s) {
   /* ---------- Checks (run-script-spec.md, section 6) ---------- */
   var KEYS = {
     meeting: ['moments', 'markers'],
-    workspace: ['rules', 'rule-#', 'memory', 'output'],
-    'crm-record': ['note', 'activity', 'stage'],
+    workspace: ['rules', 'rule-#', 'memory', 'output', 'path'],
+    'crm-record': ['note', 'activity', 'stage', 'record', 'search'],
     'task-list': ['rows', 'row-#', 'assignees', 'dates'],
     email: ['draft', 'paragraph-#', 'actions', 'item-#'],
     InvoiceList: ['stream', 'count', 'due', 'history', 'row-#'],
@@ -1013,6 +1111,8 @@ function renderHero(s) {
     'crm-lookup': ['rows', 'row-#', 'stream', 'count', 'skips', 'record'],
     ticket: ['message', 'reply', 'note', 'status', 'priority', 'tags'],
     IssueRecord: ['matches', 'match', 'linked-new', 'steps', 'priority', 'comment'],
+    FormResponse: ['response', 'answers', 'intent'],
+    CompanyProfile: ['info', 'signals', 'picks'],
     CampaignLeads: ['leads', 'stream', 'email', 'field-icebreaker', 'field-use-case', 'schedule', 'actions', 'count'],
   };
   var BADGES = { Supervised: 'Waits for your review', Assisted: 'Ready for you', Automated: 'Done' };
