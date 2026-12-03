@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.7. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.8. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.7';
+  var VERSION = '1.3.8';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -251,10 +251,13 @@ function slackChat(c, V, step) {
     '<div class="fmrun-sl-sec">Channels</div>' + (c.appDm ? chan('general') + chan('sales') + chan('inbound') + chan('leadership', false, true) : chan('general') + chan(chName, true) + chan('sales') + chan('leadership', false, true) + chan('signups')) +
     '<div class="fmrun-sl-sec">Direct messages</div>' + (c.dms || ['Tom Becker', 'Lena Kraus', 'Maya Singh']).map((n) => dm(n)).join('') +
     '<div class="fmrun-sl-sec">Apps</div><div class="fmrun-sl-ch' + (c.appDm ? ' fmrun-sl-ch-on' : '') + '" style="color:#fff;font-weight:700">' + fmLogo(16) + '<span>FlowMate</span><span style="margin-left:auto;background:#2BAC76;color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 6px">1</span></div></div>';
+  const hasSecs = (c.messages || []).some((m) => m.sections);
   const msgs = (c.messages || []).map((m, i) => {
     const isApp = !!m.app || /flowmate/i.test(m.author || '');
     const head = '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:13.5px;font-weight:800">' + esc(m.author) + '</b>' + (isApp ? '<span class="fmrun-sl-app">APP</span>' : '') + '<span style="font-size:11.5px;color:#616061">' + esc(m.time) + '</span></div>';
     const avatarHtml = isApp ? '<span style="width:34px;height:34px;border-radius:7px;background:#EEECFF;display:flex;align-items:center;justify-content:center;flex:none">' + fmLogo(22) + '</span>' : initials(m.author, 34).replace('border-radius:50%', 'border-radius:7px');
+    /* v1.3.8: message sections (bold title, bullet items) and a footer line, like a Slack mrkdwn brief. */
+    const secs = m.sections ? '<div style="display:flex;flex-direction:column;gap:5px;margin-top:5px;font-size:12.5px;line-height:1.32;color:#1D1C1D">' + m.sections.map((x) => (x.items || []).length === 1 && x.inline ? '<div><b style="font-weight:800">' + esc(x.title) + ':</b> ' + esc(x.items[0]) + '</div>' : '<div><b style="font-weight:800">' + esc(x.title) + '</b>' + (x.items || []).map((t) => '<div>&bull; ' + esc(t) + '</div>').join('') + '</div>').join('') + (m.footer ? '<div>' + esc(m.footer) + '</div>' : '') + '</div>' : '';
     const cd = m.card;
     const card = cd ? '<div class="fmrun-sl-card ' + V.cls('card') + '">' +
       (cd.title ? '<div style="font-weight:800;font-size:13px;margin-bottom:8px">' + esc(cd.title) + '</div>' : '') +
@@ -264,13 +267,13 @@ function slackChat(c, V, step) {
       (cd.inputs ? '<div class="' + V.cls('inputs') + '" style="display:flex;gap:10px;margin-top:10px;padding:2px">' + cd.inputs.map((inp) => '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11.5px;font-weight:800;color:#1D1C1D">' + esc(inp.label) + '</span><span style="display:inline-flex;align-items:center;gap:7px;border:1px solid #BBBABB;border-radius:5px;padding:5px 10px;font-size:12.5px;color:#1D1C1D;background:#fff">' + ic('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 13) + esc(inp.value) + '</span></div>').join('') + '</div>' : '') + '</div>' : '';
     const acts = isApp && c.actions && i === (c.messages || []).map((x) => !!x.app || /flowmate/i.test(x.author || '')).lastIndexOf(true) ? '<div class="' + V.cls('actions') + '" style="display:flex;gap:8px;margin-top:8px">' + c.actions.map((a, j) => '<span class="fmrun-act" style="font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:1px solid ' + (j === 0 ? '#007A5A' : '#BBBABB') + ';background:' + (j === 0 ? '#007A5A' : '#fff') + ';color:' + (j === 0 ? '#fff' : '#1D1C1D') + '">' + esc(a) + '</span>').join('') + '</div>' : '';
     const day = m.day ? '<div class="fmrun-sl-day"><span>' + esc(m.day) + '</span></div>' : '';
-    return day + '<div class="' + V.cls('message-' + (i + 1)) + '" style="display:flex;gap:9px;align-items:flex-start;padding:6px 18px">' + avatarHtml + '<div style="min-width:0;flex:1">' + head + '<div style="font-size:13.5px;line-height:1.46;color:#1D1C1D;margin-top:1px">' + esc(m.text).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#1264A3;background:rgba(29,155,209,.12);border-radius:3px;padding:0 2px;font-weight:600">@$1</span>') + '</div>' + card + acts + '</div></div>';
+    return day + '<div class="' + V.cls('message-' + (i + 1)) + '" style="display:flex;gap:9px;align-items:flex-start;padding:6px 18px">' + avatarHtml + '<div style="min-width:0;flex:1">' + head + '<div style="font-size:13.5px;line-height:1.46;color:#1D1C1D;margin-top:1px">' + esc(m.text).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#1264A3;background:rgba(29,155,209,.12);border-radius:3px;padding:0 2px;font-weight:600">@$1</span>') + '</div>' + secs + card + acts + '</div></div>';
   }).join('');
   const main = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff">' +
     (c.appDm ? '<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid #E8E8E8"><span style="width:22px;height:22px;border-radius:5px;background:#EEECFF;display:flex;align-items:center;justify-content:center">' + fmLogo(16) + '</span><b style="font-size:15px;font-weight:800">FlowMate</b><span class="fmrun-sl-app">APP</span></div>' : '<div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid #E8E8E8"><b style="font-size:15px;font-weight:800"># ' + esc(chName) + '</b><span style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;color:#616061;border:1px solid #DDDDDD;border-radius:6px;padding:2px 7px">' + initials('Tom Becker', 14) + initials('Lena Kraus', 14) + ' 8</span></div>') +
-    '<div style="height:34px;flex:none;display:flex;align-items:flex-end;gap:16px;padding:0 18px;border-bottom:1px solid #E8E8E8;font-size:12.5px;color:#616061"><span style="color:#1D1C1D;font-weight:700;border-bottom:2px solid #1D1C1D;padding-bottom:7px">Messages</span><span style="padding-bottom:9px">Files & links</span><span style="padding-bottom:9px">Pins</span></div>' +
-    '<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:6px 0">' + msgs + '</div>' +
-    '<div style="flex:none;margin:0 18px 14px;border:1px solid #BBBABB;border-radius:8px;overflow:hidden"><div style="height:28px;background:#F8F8F8;display:flex;align-items:center;gap:12px;padding:0 10px;color:#868686;font-size:12px;font-weight:700"><b>B</b><i>I</i><s>S</s></div><div style="padding:9px 12px;font-size:13px;color:#868686">Message ' + (c.appDm ? '' : '#') + esc(chName) + '</div></div></div>';
+    (hasSecs ? '' : '<div style="height:34px;flex:none;display:flex;align-items:flex-end;gap:16px;padding:0 18px;border-bottom:1px solid #E8E8E8;font-size:12.5px;color:#616061"><span style="color:#1D1C1D;font-weight:700;border-bottom:2px solid #1D1C1D;padding-bottom:7px">Messages</span><span style="padding-bottom:9px">Files & links</span><span style="padding-bottom:9px">Pins</span></div>') +
+    '<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:' + (hasSecs ? 'flex-start' : 'flex-end') + ';padding:6px 0">' + msgs + '</div>' +
+    '<div style="flex:none;margin:0 18px ' + (hasSecs ? '10px' : '14px') + ';border:1px solid #BBBABB;border-radius:8px;overflow:hidden">' + (hasSecs ? '' : '<div style="height:28px;background:#F8F8F8;display:flex;align-items:center;gap:12px;padding:0 10px;color:#868686;font-size:12px;font-weight:700"><b>B</b><i>I</i><s>S</s></div>') + '<div style="padding:9px 12px;font-size:13px;color:#868686">Message ' + (c.appDm ? '' : '#') + esc(chName) + '</div></div></div>';
   // content.me: the person whose Slack this is (cast ID), shown top right like Slack's own profile photo, with a green presence dot.
   const me = c.me ? '<span title="' + esc((CAST[c.me] || { n: c.me }).n) + '" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex"><span style="display:flex;border-radius:6px;overflow:hidden">' + avatar(c.me, 22).replace('class="fmrun-av"', 'class="fmrun-av" data-fmrun-me') + '</span><span style="position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;background:#2BAC76;border:2px solid #350D36"></span></span>' : '';
   return '<div class="fmrun-sl" style="position:absolute;inset:0;display:flex;flex-direction:column"><div class="fmrun-sl-top" style="position:relative"><span class="fmrun-sl-search">' + ic(P.search, 12) + 'Search ' + esc(WS.n) + '</span>' + me + '</div><div style="flex:1;min-height:0;display:flex">' + rail + side + main + '</div></div>';
@@ -871,6 +874,228 @@ function apolloCompany(c, V, step) {
 FRAMES.CompanyProfile = apolloCompany;
 SKINS.CompanyProfile = { apollo: apolloCompany };
 
+
+/* ---------- v1.3.8 (Daily Brief) ---------- */
+/* FlowMate annotation pill: data the real app does not show, added by the run (never an invented column). */
+const fmNote = (txt, cls, delay) => '<span class="' + (cls || '') + '" style="' + (delay ? 'animation-delay:' + delay + 's;' : '') + 'display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;white-space:nowrap;padding:2px 8px;border-radius:999px;background:#F0EEFF;color:#4638C9;font-family:\'Lato\',system-ui,sans-serif">' + fmLogo(11) + esc(txt) + '</span>';
+const toMin = (t) => { const m = String(t || '0:00').split(':').map(Number); return m[0] * 60 + (m[1] || 0); };
+
+/* ---------- DayCalendar (custom, candidate frame type "calendar-day"): Google Calendar ---------- */
+/* Content: date, weekday, day, month, from, to (hours shown), events (title, start, end, meta, color, declined), focus (start, end, label).
+   Keys: events (the day's events appear), declined (FlowMate "Skipped" pill on declined invites), focus (focus block, a FlowMate annotation). */
+function gcalDay(c, V, step) {
+  const INK = '#1F1F1F', SUB = '#444746', LINE = '#E1E3E1', BLUE = '#0B57D0';
+  const from = c.from || 8, to = c.to || 18, span = (to - from) * 60;
+  const top = (t) => (((toMin(t) - from * 60) / span) * 100).toFixed(3) + '%';
+  const h = (a, b) => (((toMin(b) - toMin(a)) / span) * 100).toFixed(3) + '%';
+  const hours = []; for (let i = from; i < to; i++) hours.push(i);
+  const grid = hours.map((hr) => '<div style="position:absolute;left:0;right:0;top:' + top(hr + ':00') + ';border-top:1px solid ' + LINE + '"></div><div style="position:absolute;left:-52px;width:44px;text-align:right;top:' + top(hr + ':00') + ';transform:translateY(-50%);font-size:10px;color:' + SUB + '">' + (hr === from ? '' : (hr < 10 ? '0' : '') + hr + ':00') + '</div>').join('');
+  const showE = V.on('events');
+  const evs = (c.events || []).map((e, i) => {
+    const col = e.color || '#039BE5';
+    const short = toMin(e.end) - toMin(e.start) <= 60;
+    const dec = !!e.declined;
+    const style = dec ? 'background:#fff;border:1px solid ' + col + ';color:' + SUB : 'background:' + col + ';color:#fff';
+    const pill = dec && V.on('declined') ? '<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%)">' + fmNote(e.skip || 'Declined, skipped', V.enter('declined')) + '</span>' : '';
+    return '<div class="' + V.enter('events') + (dec ? V.mark('declined') : '') + '" style="z-index:2;animation-delay:' + (i * 0.18).toFixed(2) + 's;position:absolute;left:4px;right:' + (dec ? '4px' : '30%') + ';top:' + top(e.start) + ';height:calc(' + h(e.start, e.end) + ' - 2px);border-radius:6px;padding:' + (short ? '1px 8px' : '4px 8px') + ';box-sizing:border-box;overflow:hidden;font-size:11.5px;line-height:1.3;' + style + '">' +
+      '<div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (dec ? 'text-decoration:line-through' : '') + '">' + esc(e.title) + (short ? '<span style="font-weight:400;opacity:.9">, ' + esc(e.start) + ' - ' + esc(e.end) + '</span>' : '') + '</div>' +
+      (short ? '' : '<div style="opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(e.start) + ' - ' + esc(e.end) + (e.meta ? ' · ' + esc(e.meta) : '') + '</div>') + pill + '</div>';
+  }).join('');
+  const f = c.focus;
+  const focus = f && V.on('focus') ? '<div class="' + V.enter('focus') + V.mark('focus') + '" style="position:absolute;left:4px;right:4px;top:' + top(f.start) + ';height:calc(' + h(f.start, f.end) + ' - 2px);border:2px dashed #8B80FF;background:rgba(101,87,255,.07);border-radius:8px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;pointer-events:none;z-index:1">' + fmNote(f.label || 'Focus time') + '</div>' : '';
+  const ic = (d, s) => lic(d, s || 16, SUB);
+  const mini = (() => {
+    const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    let cells = days.map((d) => '<span style="color:' + SUB + ';font-weight:600">' + d + '</span>').join('');
+    for (let i = 0; i < 35; i++) { const n = i - 1; const lbl = n >= 1 && n <= 31 ? n : ''; const on = String(lbl) === String(c.day); cells += '<span style="' + (on ? 'background:' + BLUE + ';color:#fff;border-radius:50%;font-weight:700;' : '') + 'width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center">' + lbl + '</span>'; }
+    return '<div style="display:grid;grid-template-columns:repeat(7,18px);gap:2px 3px;font-size:9.5px;color:' + INK + ';justify-content:start">' + cells + '</div>';
+  })();
+  const side = '<div class="fmrun-side" style="width:196px;flex:none;padding:6px 14px 0 10px;display:flex;flex-direction:column;gap:14px">' +
+    '<span style="align-self:flex-start;display:inline-flex;align-items:center;gap:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);border-radius:16px;padding:11px 18px 11px 14px;font-size:13px;font-weight:600;color:' + INK + '">' + lic('M12 5v14M5 12h14', 18, INK) + 'Create</span>' +
+    '<div style="font-size:12px;font-weight:600;color:' + INK + ';padding-left:4px">' + esc(c.month || 'December 2026') + '</div>' + mini +
+    '<div style="font-size:12px;font-weight:600;color:' + INK + ';padding-left:4px;margin-top:2px">My calendars</div>' +
+    ['Jordan Reyes', 'Tasks', 'Birthdays'].map((n, i) => '<div style="display:flex;align-items:center;gap:9px;font-size:12px;color:' + INK + ';padding-left:4px"><span style="width:13px;height:13px;border-radius:3px;background:' + ['#039BE5', '#0B57D0', '#0B8043'][i] + '"></span>' + n + '</div>').join('') + '</div>';
+  const top_ = '<div style="height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid ' + LINE + '">' + ic('M4 7h16M4 12h16M4 17h16', 18) + appChip(step.app, 26) + '<span style="font-size:18px;color:' + SUB + ';margin-right:18px">Calendar</span>' +
+    '<span style="border:1px solid #747775;border-radius:16px;padding:5px 14px;font-size:12.5px;font-weight:600;color:' + INK + '">Today</span>' + ic('M15 18l-6-6 6-6') + ic('M9 18l6-6-6-6') + '<span style="font-size:18px;color:' + INK + '">' + esc(c.date || '') + '</span>' +
+    '<span style="margin-left:auto;display:flex;align-items:center;gap:14px">' + ic(IC.search, 17) + '<span style="border:1px solid #747775;border-radius:16px;padding:5px 12px;font-size:12.5px;font-weight:600;color:' + INK + '">Day ▾</span>' + avatar(c.user || 'jordan-reyes', 26) + '</span></div>';
+  const head = '<div style="display:flex;align-items:flex-end;gap:10px;padding:10px 0 8px 58px;border-bottom:1px solid ' + LINE + '"><div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:10.5px;font-weight:600;color:' + BLUE + '">' + esc(c.weekday || '') + '</span><span style="width:40px;height:40px;border-radius:50%;background:' + BLUE + ';color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center">' + esc(c.day || '') + '</span></div><span style="font-size:10px;color:' + SUB + ';margin-left:auto;padding-right:14px">GMT' + esc(c.tz || '-05') + '</span></div>';
+  const body = '<div style="flex:1;min-height:0;position:relative;margin:10px 14px 10px 58px">' + grid + '<div style="position:absolute;inset:0">' + focus + (showE ? evs : '') + '</div></div>';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F8FAFD;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + top_ +
+    '<div style="flex:1;min-height:0;display:flex;padding-top:8px">' + side + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;border-radius:16px 16px 0 0">' + head + body + '</div></div></div>';
+}
+FRAMES.DayCalendar = gcalDay;
+SKINS.DayCalendar = { 'google-calendar': gcalDay };
+
+/* ---------- TaskInbox (custom, candidate frame type "task-inbox"): a person's open tasks or issues ---------- */
+/* Content: title, count (from, to), stream, rows (key, title, priority, due, overdue, status, assoc, comment, due-key), tabs.
+   Keys: stream, count, details (due dates, linked records and the latest comment appear), due (one highlight around the rows
+   with due-key, which come first), row-n. Skins: Linear (My issues), HubSpot (Tasks index). Neutral look falls back to Linear's layout. */
+function linearMyIssues(c, V, step) {
+  const cnt = c.count || {};
+  const showD = V.on('details');
+  const rows = c.rows || [];
+  const nDue = rows.filter((r) => r['due-key']).length;
+  const stCircle = (s) => /progress/i.test(s || '')
+    ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex:none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#F2C94C" stroke-width="1.6"/><path d="M7 3.2A3.8 3.8 0 0 1 7 10.8z" fill="#F2C94C"/></svg>'
+    : /review/i.test(s || '') ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex:none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#4CB782" stroke-width="1.6"/><path d="M7 3.2A3.8 3.8 0 1 1 3.2 7H7z" fill="#4CB782"/></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex:none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#9BA0AE" stroke-width="1.6"/></svg>';
+  const row = (r, i, filler) => {
+    const due = r.due ? (showD || filler ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid ' + (r.overdue ? '#7A3B3B' : '#4A4E5E') + ';color:' + (r.overdue ? '#F2A0A0' : '#A0A4B0') + ';white-space:nowrap' + (!filler && V.fresh('details') ? ';animation-delay:' + (i * 0.15).toFixed(2) + 's" class="fmrun-k-enter' : '') + '">' + lic(IC.cal, 11) + esc(r.due) + '</span>' : '') : '';
+    const note = !filler && showD && r.comment ? fmNote(r.comment, V.fresh('details') ? 'fmrun-k-enter' : '', 0.4) : '';
+    return '<div class="' + (filler ? '' : V.mark('row-' + (i + 1))) + '" style="display:flex;align-items:center;gap:9px;height:36px;padding:0 16px 0 18px;border-bottom:1px solid #353844;font-size:12.5px;color:#E6E6E8">' +
+      priIcon(r.priority) + '<span style="width:58px;flex:none;color:#8A8F9C;font-size:11.5px">' + esc(r.key) + '</span>' + stCircle(r.status) +
+      '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</span>' + note +
+      '<span style="margin-left:auto;display:flex;align-items:center;gap:8px;flex:none">' + due + (r.project && !(r.comment && showD) ? '<span style="font-size:11px;color:#8A8F9C;white-space:nowrap">' + esc(r.project) + '</span>' : '') + avatar(c.user || 'jordan-reyes', 18) + '</span></div>';
+  };
+  const grp = (t, n) => '<div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 18px;background:#33364A;font-size:12px;font-weight:600;color:#D6D8DE;border-bottom:1px solid #353844">' + t + '<span style="color:#8A8F9C;font-weight:500">' + n + '</span></div>';
+  const showRows = grp('Due and overdue', nDue) + '<div class="' + V.mark('due') + '" style="border-radius:4px">' + rows.slice(0, nDue).map((r, i) => row(r, i, false)).join('') + '</div>' +
+    grp('Other open issues', rows.length - nDue) + rows.slice(nDue).map((r, i) => row(r, i + nDue, false)).join('');
+  const body = streamWrap(showRows, (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length + 2, (c.stream || []).length, V);
+  const nav = (t, d, on, badge) => '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:12.5px;color:' + (on ? '#E6E6E8' : '#D6D8DE') + ';' + (on ? 'background:#3D4050;font-weight:600' : '') + '">' + lic(d, 13, '#A0A4B0') + esc(t) + (badge ? '<span style="margin-left:auto;font-size:11px;color:#A0A4B0">' + badge + '</span>' : '') + '</div>';
+  const side = '<div class="fmrun-side" style="width:180px;flex:none;background:#262833;border-right:1px solid #3F4250;padding:10px 8px;display:flex;flex-direction:column;gap:2px">' +
+    '<div style="display:flex;align-items:center;gap:7px;padding:2px 4px 10px">' + wsTile(18, 5, '#1F4D3A', '#fff') + '<b style="font-size:12.5px;color:#E6E6E8">' + esc(WS.n) + ' ▾</b><span style="margin-left:auto;display:flex;gap:6px">' + lic(IC.search, 13, '#A0A4B0') + '<span style="width:20px;height:20px;border-radius:5px;background:#3D4050;display:flex;align-items:center;justify-content:center">' + lic('M4 20h4L19 9l-4-4L4 16z', 11, '#E6E6E8') + '</span></span></div>' +
+    nav('Inbox', IC.inbox) + nav('My issues', 'M4 4h4M16 4h4M4 20h4M16 20h4M4 4v4M20 4v4M4 16v4M20 16v4M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', true) + '<div style="font-size:11px;color:#A0A4B0;padding:10px 8px 3px">Workspace ▾</div>' + nav('Roadmaps', 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14') + nav('Views', IC.layers) + nav('Teams', IC.user) + '<div style="font-size:11px;color:#A0A4B0;padding:10px 8px 3px">Your teams ▾</div>' + ['Leadership:#E8833A', 'Product:#5E6AD2'].map((t) => '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;font-size:12.5px;color:#D6D8DE"><span style="width:16px;height:16px;border-radius:4px;background:' + t.split(':')[1] + ';opacity:.9"></span>' + t.split(':')[0] + '</div>').join('') + '</div>';
+  const tab = (t, on) => '<span style="font-size:12px;padding:4px 10px;border-radius:6px;' + (on ? 'background:#3D4050;color:#E6E6E8;font-weight:600' : 'color:#A0A4B0') + '">' + t + '</span>';
+  const head = '<div style="flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-bottom:1px solid #3F4250"><b style="font-size:13.5px;color:#E6E6E8;margin-right:10px">My issues</b>' + tab('Assigned', true) + tab('Created') + tab('Subscribed') +
+    '<span class="' + V.mark('count') + '" style="margin-left:auto;font-size:12px;color:#A0A4B0;padding:2px 8px;font-variant-numeric:tabular-nums">' + counter(cnt.from, cnt.to, V.on('count'), V.fresh('count'), V.dur) + '</span></div>';
+  return '<style>.fmrun-lin .fmrun-k-mark{background:rgba(94,106,210,.30)!important;box-shadow:0 0 0 2px #7C86F0}.fmrun-lin .fmrun-sk{background:#3F4250}</style><div class="fmrun-lin" style="position:absolute;inset:0;display:flex;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#2E303B;color:#E6E6E8">' + side +
+    '<div style="flex:1;min-width:0;display:flex;flex-direction:column">' + head + '<div class="fmrun-listbox">' + body + '</div></div></div>';
+}
+function hubspotTasks(c, V, step) {
+  const INK = '#33475B', SUB = '#516F90', LINE = '#DFE3EB', LINK = '#0091AE', ORANGE = '#FF7A59', NAV = '#2D3E50';
+  const cnt = c.count || {};
+  const showD = V.on('details');
+  const rows = c.rows || [];
+  const nDue = rows.filter((r) => r['due-key']).length;
+  const grid = 'grid-template-columns:16px 46px minmax(0,1.45fr) 70px minmax(0,1.15fr) 150px';
+  const chev = '<svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true" style="flex:none"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const box = '<span style="width:14px;height:14px;border:1px solid #CBD6E2;border-radius:2px;display:block;background:#fff"></span>';
+  const status = '<span style="width:18px;height:18px;border-radius:50%;border:1px solid #CBD6E2;display:flex;align-items:center;justify-content:center">' + lic('M6 12l4 4 8-8', 10, '#CBD6E2') + '</span>';
+  const assocAv = (name) => { const t = String(name || '?'); return '<span style="width:20px;height:20px;border-radius:50%;flex:none;background:#516F90;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">' + esc(t.charAt(0)) + '</span>'; };
+  const sk = (w) => '<span class="fmrun-sk" style="display:inline-block;width:' + w + '"></span>';
+  const row = (r, i, filler) => {
+    const on = showD || filler, ent = !filler && V.fresh('details') ? ' class="fmrun-k-enter"' : '';
+    const d = 'animation-delay:' + (i * 0.15).toFixed(2) + 's;';
+    return '<div class="' + (filler ? '' : V.mark('row-' + (i + 1))) + '" style="display:grid;' + grid + ';gap:12px;align-items:center;height:35px;padding:0 12px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;color:' + INK + ';background:#fff">' +
+      box + status + '<span style="color:' + LINK + ';font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</span>' +
+      '<span style="color:' + SUB + '">' + esc(r.type || 'To-do') + '</span>' +
+      '<span style="display:flex;align-items:center;gap:7px;min-width:0">' + (on ? '<span' + ent + ' style="' + d + 'display:flex;align-items:center;gap:7px;min-width:0">' + assocAv(r.assoc) + '<span style="color:' + LINK + ';font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.assoc || '--') + '</span></span>' : sk('75%')) + '</span>' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (r.overdue ? 'color:#F2545B' : '') + '">' + (on ? '<span' + ent + ' style="' + d + '">' + esc(r.due) + '</span>' : sk('80%')) + '</span></div>';
+  };
+  const showRows = '<div class="' + V.mark('due') + '" style="border-radius:3px">' + rows.slice(0, nDue).map((r, i) => row(r, i, false)).join('') + '</div>' + rows.slice(nDue).map((r, i) => row(r, i + nDue, false)).join('');
+  const body = streamWrap(showRows, (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
+  const nav = ['Contacts', 'Conversations', 'Marketing', 'Sales', 'Service', 'Automation', 'Reports'].map((t) => '<span style="display:inline-flex;align-items:center;gap:4px;color:#fff;font-size:12px;white-space:nowrap">' + t + chev + '</span>').join('');
+  const n = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
+  const tab = (t, on) => '<span style="display:inline-flex;align-items:center;gap:5px;padding:9px 16px;font-size:12.5px;white-space:nowrap;border:1px solid ' + LINE + ';margin-left:-1px;' + (on ? 'background:#fff;color:' + INK + ';border-bottom-color:#fff;border-top:2px solid ' + INK : 'background:#F5F8FA;color:' + SUB) + '"><span>' + t + '</span></span>';
+  const tabs = tab('All (<span class="' + V.mark('count') + '" style="font-variant-numeric:tabular-nums">' + n + '</span>)</span>' + chev + '<span>', true) + tab('Due today') + tab('Overdue') + tab('Upcoming') + '<span style="padding:9px 14px;font-size:12.5px;color:' + LINK + ';font-weight:600;white-space:nowrap">+ Add view</span>';
+  const head = '<div style="display:grid;' + grid + ';gap:12px;align-items:center;height:34px;padding:0 12px;background:#F5F8FA;border-bottom:1px solid ' + LINE + ';font-size:10.5px;font-weight:700;color:' + INK + ';letter-spacing:.03em"><span>' + box + '</span><span>STATUS</span><span>TITLE</span><span>TASK TYPE</span><span>ASSOCIATIONS</span><span style="background:#EAF0F6;margin:-10px -6px;padding:10px 6px">DUE DATE ▲</span></div>';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;font-family:\'Lexend Deca\',\'Inter\',\'Lato\',system-ui,sans-serif">' +
+    '<div style="height:40px;flex:none;background:' + NAV + ';display:flex;align-items:center;gap:18px;padding:0 14px;overflow:hidden">' + appChip(step.app, 20) + nav + '<span style="margin-left:auto;display:flex;align-items:center;gap:8px">' + wsTile(20, 5, '#1F4D3A', '#F2C27B') + avatar(c.user || 'jordan-reyes', 22) + '</span></div>' +
+    '<div style="flex:none;padding:14px 18px 0"><div style="font-size:22px;color:' + INK + ';margin-bottom:12px">Tasks</div><div style="display:flex;border-bottom:1px solid ' + LINE + '">' + tabs + '</div>' +
+    '<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:' + SUB + ';margin:8px 0">Tasks assigned to: ' + avatar(c.user || 'jordan-reyes', 18) + '<b style="color:' + LINK + '">' + esc((CAST[c.user || 'jordan-reyes'] || {}).n || '') + '</b> ' + chev + '</div>' +
+    '<div style="display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid ' + LINE + '"><span style="width:170px;height:28px;border:1px solid #CBD6E2;border-radius:3px;background:#F5F8FA;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:12px;color:#7C98B6">Search' + lic(IC.search, 13, LINK) + '</span><span style="font-size:12px;color:' + LINK + ';font-weight:600">Filter</span><span style="margin-left:auto;font-size:12px;color:' + LINK + ';font-weight:600">Edit columns</span><span style="font-size:12px;font-weight:600;color:' + INK + ';background:#EAF0F6;border:1px solid #CBD6E2;border-radius:3px;padding:6px 12px">Create task</span><span style="font-size:12px;font-weight:600;color:#fff;background:' + ORANGE + ';border-radius:3px;padding:7px 13px">Start tasks</span></div></div>' +
+    '<div style="flex:1;min-height:0;display:flex;flex-direction:column;margin:0 18px;border:1px solid ' + LINE + ';border-bottom:0">' + head + '<div class="fmrun-listbox">' + body + '</div></div></div>';
+}
+FRAMES.TaskInbox = linearMyIssues;
+SKINS.TaskInbox = { linear: linearMyIssues, hubspot: hubspotTasks };
+
+/* ---------- MailInbox (custom, candidate frame type "inbox"): Gmail ---------- */
+/* Content: count (from, to), stream, rows (from, subject, snippet, time, unread, pick). Keys: stream, count,
+   details (previews appear), picks (FlowMate "Needs your answer" pill on rows with pick), row-n. */
+function gmailInbox(c, V, step) {
+  const INK = '#1F1F1F', SUB = '#5F6368', LINE = '#ECEFF1';
+  const cnt = c.count || {};
+  const showD = V.on('details'), showP = V.on('picks');
+  const rows = c.rows || [];
+  const row = (r, i, filler) => '<div class="' + (filler ? '' : V.mark('row-' + (i + 1)) + (r.pick ? V.mark('picks') : '')) + '" style="display:grid;grid-template-columns:20px 20px 160px minmax(0,1fr) 54px;gap:10px;align-items:center;height:34px;padding:0 14px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;color:' + INK + ';background:' + (r.unread === false ? '#F2F6FC' : '#fff') + '">' +
+    '<span style="width:13px;height:13px;border:1.5px solid #A0A4A8;border-radius:2px"></span>' + lic('M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', 15, '#A0A4A8') +
+    '<span style="display:flex;align-items:center;gap:6px;min-width:0"><b style="font-weight:' + (r.unread === false ? 400 : 700) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.from) + '</b></span>' +
+    '<span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.subject) + '</b>' + (showD || filler ? '<span class="' + (!filler && V.fresh('details') ? 'fmrun-k-enter' : '') + '" style="color:' + SUB + ';animation-delay:' + (i * 0.12).toFixed(2) + 's"> - ' + esc(r.snippet || '') + '</span>' : '') + '</span>' + (!filler && r.pick && showP ? fmNote('Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</span>' +
+    '<span style="text-align:right;font-size:11.5px;font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.time) + '</span></div>';
+  const body = streamWrap(rows.map((r, i) => row(r, i, false)).join(''), (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
+  const nv = (t, d, on, n) => '<div style="display:flex;align-items:center;gap:14px;height:30px;padding:0 12px 0 22px;border-radius:0 15px 15px 0;font-size:12.5px;' + (on ? 'background:#D3E3FD;font-weight:700;color:#001D35' : 'color:' + INK) + '">' + lic(d, 16, on ? '#001D35' : SUB) + '<span style="flex:1">' + t + '</span>' + (n ? '<span class="' + (on ? V.mark('count') : '') + '" style="font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">' + n + '</span>' : '') + '</div>';
+  const inboxN = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
+  const side = '<div class="fmrun-side" style="width:200px;flex:none;display:flex;flex-direction:column;gap:2px;padding:4px 0 0">' +
+    '<span style="align-self:flex-start;margin:0 0 10px 8px;display:inline-flex;align-items:center;gap:12px;background:#C2E7FF;border-radius:16px;padding:14px 20px;font-size:13px;font-weight:600;color:#001D35">' + lic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', 17, '#001D35') + 'Compose</span>' +
+    nv('Inbox', IC.inbox, true, inboxN) + nv('Starred', 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z') + nv('Snoozed', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') + nv('Sent', 'M3 11l18-8-8 18-2-8z') + nv('Drafts', IC.note) + '</div>';
+  const top_ = '<div style="height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px">' + lic('M4 7h16M4 12h16M4 17h16', 18, SUB) + appChip(step.app, 26) + '<span style="font-size:19px;color:' + SUB + ';margin-right:40px">Gmail</span>' +
+    '<span style="flex:1;max-width:520px;height:40px;border-radius:20px;background:#E9EEF6;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:13px;color:' + SUB + '">' + lic(IC.search, 16, SUB) + 'is:unread</span><span style="margin-left:auto;display:flex;align-items:center;gap:10px">' + wsTile(22, 5, '#1F4D3A', '#F2C27B') + avatar(c.user || 'jordan-reyes', 28) + '</span></div>';
+  const tabs = '<div style="display:flex;border-bottom:1px solid ' + LINE + '">' + [['Primary', 1], ['Promotions'], ['Social'], ['Updates']].map((t) => '<span style="width:160px;display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:12.5px;' + (t[1] ? 'color:#0B57D0;font-weight:700;border-bottom:3px solid #0B57D0' : 'color:' + SUB) + '">' + lic(t[1] ? IC.inbox : 'M4 7h16v12H4zM4 7l2-3h12l2 3', 15, t[1] ? '#0B57D0' : SUB) + t[0] + '</span>').join('') + '</div>';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F8FAFD;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + top_ +
+    '<div style="flex:1;min-height:0;display:flex">' + side + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;border-radius:16px 0 0 0;margin-right:0">' +
+    '<div style="height:40px;flex:none;display:flex;align-items:center;gap:18px;padding:0 18px;color:' + SUB + '"><span style="width:13px;height:13px;border:1.5px solid #A0A4A8;border-radius:2px"></span>' + lic('M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4', 15, SUB) + '<span style="margin-left:auto;font-size:11.5px">1-50 of many</span></div>' + tabs +
+    '<div class="fmrun-listbox">' + body + '</div></div></div></div>';
+}
+FRAMES.MailInbox = gmailInbox;
+SKINS.MailInbox = { gmail: gmailInbox };
+
+
+/* ---------- Outlook calendar and inbox (v1.3.8) ---------- */
+const OL = { BLUE: '#0F6CBD', LINE: '#E1DFDD', INK: '#242424', SUB: '#616161', TINT: '#E1EBF7' };
+/* Outlook chrome: blue top bar with the app icon on a white tile, icon rail (Mail, Calendar, People, To Do). */
+function olChrome(c, step, railOn, inner) {
+  const rail = '<div class="fmrun-side" style="width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:12px">' + ['M4 6h16v12H4zM4 7l8 6 8-6', 'M4 5h16v15H4zM4 9h16M9 3v4M15 3v4', 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2-5 5-5s5 2 5 5', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'].map((d, i) => '<span style="width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;' + (i === railOn ? 'background:' + OL.TINT + ';color:' + OL.BLUE : 'color:' + OL.SUB) + '">' + lic(d, 16) + '</span>').join('') + '</div>';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F5F5F5;font-family:\'Segoe UI\',\'Inter\',\'Lato\',system-ui,sans-serif">' +
+    '<div style="height:40px;flex:none;background:' + OL.BLUE + ';display:flex;align-items:center;gap:10px;padding:0 12px;color:#fff;font-size:13px;font-weight:700">' + lic('M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z', 15, '#fff') + '<span style="width:26px;height:26px;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center">' + appChip(step.app, 18) + '</span><span>Outlook</span><span style="margin-left:24px;flex:1;max-width:340px;height:26px;border-radius:4px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:6px;padding:0 10px;color:' + OL.SUB + ';font-size:12px;font-weight:400">' + lic(IC.search, 12, OL.SUB) + 'Search</span><span style="margin-left:auto">' + avatar(c.user || 'jordan-reyes', 26) + '</span></div>' +
+    '<div style="flex:1;min-height:0;display:flex">' + rail + inner + '</div></div>';
+}
+/* DayCalendar, Outlook skin. Same content and keys as the Google Calendar skin. Events with free: true are shown as
+   Outlook shows "free" time (white with an outline); skip sets the FlowMate pill text. */
+function outlookDay(c, V, step) {
+  const from = c.from || 8, to = c.to || 18, span = (to - from) * 60;
+  const top = (t) => (((toMin(t) - from * 60) / span) * 100).toFixed(3) + '%';
+  const h = (a, b) => (((toMin(b) - toMin(a)) / span) * 100).toFixed(3) + '%';
+  const hours = []; for (let i = from; i < to; i++) hours.push(i);
+  const grid = hours.map((hr) => '<div style="position:absolute;left:0;right:0;top:' + top(hr + ':00') + ';border-top:1px solid ' + OL.LINE + '"></div><div style="position:absolute;left:0;right:0;top:' + top(hr + ':30') + ';border-top:1px dotted #EDEBE9"></div><div style="position:absolute;left:-50px;width:42px;text-align:right;top:' + top(hr + ':00') + ';font-size:10.5px;color:' + OL.SUB + ';padding-top:2px">' + (hr < 10 ? '0' : '') + hr + ':00</div>').join('');
+  const evs = (c.events || []).map((e, i) => {
+    const soft = !!(e.free || e.declined);
+    const col = e.color || OL.BLUE;
+    const fill = soft ? 'background:#fff;border:1px dashed ' + col + ';color:' + OL.SUB : 'background:' + (e.tint || '#DCE8F7') + ';color:' + OL.INK;
+    const pill = soft && V.on('declined') ? '<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%)">' + fmNote(e.skip || 'Declined, skipped', V.enter('declined')) + '</span>' : '';
+    return '<div class="' + V.enter('events') + (soft ? V.mark('declined') : '') + '" style="z-index:2;animation-delay:' + (i * 0.18).toFixed(2) + 's;position:absolute;left:2px;right:' + (soft ? '2px' : '28%') + ';top:' + top(e.start) + ';height:calc(' + h(e.start, e.end) + ' - 2px);border-radius:4px;box-shadow:inset 3px 0 0 ' + col + ';padding:2px 8px 2px 10px;box-sizing:border-box;overflow:hidden;font-size:11.5px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis;' + fill + '">' +
+      '<span style="font-weight:600;' + (e.declined ? 'text-decoration:line-through;' : '') + '">' + esc(e.title) + '</span><span style="color:' + OL.SUB + '">, ' + esc(e.start) + ' - ' + esc(e.end) + (e.meta ? ' · ' + esc(e.meta) : '') + '</span>' + pill + '</div>';
+  }).join('');
+  const f = c.focus;
+  const focus = f && V.on('focus') ? '<div class="' + V.enter('focus') + V.mark('focus') + '" style="position:absolute;left:2px;right:2px;top:' + top(f.start) + ';height:calc(' + h(f.start, f.end) + ' - 2px);border:2px dashed #8B80FF;background:rgba(101,87,255,.07);border-radius:6px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;pointer-events:none;z-index:1">' + fmNote(f.label || 'Focus time') + '</div>' : '';
+  const mini = (() => {
+    let cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => '<span style="color:' + OL.SUB + '">' + d + '</span>').join('');
+    for (let i = 0; i < 35; i++) { const n = i - 1; const lbl = n >= 1 && n <= 31 ? n : ''; const on = String(lbl) === String(c.day); cells += '<span style="' + (on ? 'background:' + OL.BLUE + ';color:#fff;border-radius:3px;font-weight:700;' : '') + 'width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center">' + lbl + '</span>'; }
+    return '<div style="display:grid;grid-template-columns:repeat(7,17px);gap:2px;font-size:9.5px;color:' + OL.INK + '">' + cells + '</div>';
+  })();
+  const pane = '<div class="fmrun-side" style="width:168px;flex:none;padding:10px 10px;display:flex;flex-direction:column;gap:12px"><span style="display:block;background:' + OL.BLUE + ';color:#fff;font-size:12px;font-weight:700;padding:7px 10px;border-radius:4px;text-align:center">New event</span>' +
+    '<div style="font-size:12px;font-weight:700;color:' + OL.INK + '">' + esc(c.month || '') + '</div>' + mini +
+    '<div style="font-size:12px;font-weight:700;color:' + OL.INK + ';margin-top:4px">My calendars</div>' + ['Calendar', 'Birthdays', 'United States holidays'].map((n, i) => '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:' + OL.INK + '"><span style="width:12px;height:12px;border-radius:2px;' + (i === 0 ? 'background:' + OL.BLUE : 'border:1.5px solid #8A8886') + '"></span>' + n + '</div>').join('') + '</div>';
+  const tb = (t, on) => '<span style="font-size:12px;padding:4px 9px;white-space:nowrap;border-radius:4px;' + (on ? 'background:' + OL.TINT + ';color:' + OL.BLUE + ';font-weight:700' : 'color:' + OL.INK) + '">' + t + '</span>';
+  const main = '<div style="flex:1;min-width:0;background:#fff;border-radius:6px 6px 0 0;margin:8px 8px 0 0;display:flex;flex-direction:column;overflow:hidden">' +
+    '<div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid ' + OL.LINE + '"><span style="font-size:12px;border:1px solid #D1D1D1;border-radius:4px;padding:3px 10px;color:' + OL.INK + '">Today</span>' + lic('M15 18l-6-6 6-6', 14, OL.SUB) + lic('M9 18l6-6-6-6', 14, OL.SUB) + '<b style="font-size:15px;color:' + OL.INK + ';white-space:nowrap">' + esc(c.dateShort || c.date || '') + '</b><span style="margin-left:auto;display:flex;gap:2px">' + tb('Day', true) + tb('Work week') + tb('Week') + tb('Month') + '</span></div>' +
+    '<div style="flex:none;padding:6px 0 6px 64px;border-bottom:1px solid ' + OL.LINE + ';font-size:12px;color:' + OL.BLUE + ';font-weight:700">' + esc(c.day || '') + ' ' + esc(c.weekdayLong || c.weekday || '') + '</div>' +
+    '<div style="flex:1;min-height:0;position:relative;margin:8px 12px 8px 64px">' + grid + '<div style="position:absolute;inset:0">' + focus + (V.on('events') ? evs : '') + '</div></div></div>';
+  return olChrome(c, step, 1, pane + main);
+}
+SKINS.DayCalendar = Object.assign(SKINS.DayCalendar || {}, { outlook: outlookDay });
+
+/* MailInbox, Outlook skin: Focused and Other tabs, two-line message rows, unread with a blue bar. Same keys as Gmail. */
+function outlookInbox(c, V, step) {
+  const cnt = c.count || {};
+  const showD = V.on('details'), showP = V.on('picks');
+  const rows = c.rows || [];
+  const row = (r, i, filler) => '<div class="' + (filler ? '' : V.mark('row-' + (i + 1)) + (r.pick ? V.mark('picks') : '')) + '" style="display:flex;gap:10px;padding:7px 14px 7px 12px;border-bottom:1px solid ' + OL.LINE + ';background:#fff;box-shadow:inset 3px 0 0 ' + (r.unread === false ? 'transparent' : OL.BLUE) + '">' +
+    initials(r.from, 30) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + OL.INK + '">' + esc(r.from) + '</b><span style="font-size:11px;color:' + OL.SUB + ';flex:none">' + esc(r.time) + '</span></div>' +
+    '<div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:12px;font-weight:700;color:' + OL.BLUE + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.subject) + '</span>' + (!filler && r.pick && showP ? fmNote('Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</div>' +
+    '<span class="' + (!filler && V.fresh('details') ? 'fmrun-k-enter' : '') + '" style="animation-delay:' + (i * 0.12).toFixed(2) + 's;font-size:11.5px;color:' + OL.SUB + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px">' + (showD || filler ? esc(r.snippet || '') : '') + '</span></div></div>';
+  const body = streamWrap(rows.map((r, i) => row(r, i, false)).join(''), (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
+  const n = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
+  const folder = (t, nn, on) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:4px;font-size:12px;color:' + OL.INK + ';' + (on ? 'background:' + OL.TINT + ';font-weight:700' : '') + '"><span>' + t + '</span>' + (nn ? '<span class="' + (on ? V.mark('count') : '') + '" style="font-size:11px;color:' + OL.BLUE + ';font-weight:700;font-variant-numeric:tabular-nums">' + nn + '</span>' : '') + '</div>';
+  const folders = '<div class="fmrun-side" style="width:140px;flex:none;padding:10px 6px;display:flex;flex-direction:column;gap:2px"><span style="display:block;background:' + OL.BLUE + ';color:#fff;font-size:12px;font-weight:700;padding:7px 10px;border-radius:4px;margin-bottom:8px;text-align:center">New mail</span>' +
+    folder('Inbox', n, true) + folder('Drafts') + folder('Sent Items') + folder('Archive') + folder('Deleted Items') + '</div>';
+  const list = '<div style="flex:1;min-width:0;background:#fff;border-radius:6px 6px 0 0;margin:8px 8px 0 0;display:flex;flex-direction:column;overflow:hidden">' +
+    '<div style="flex:none;display:flex;align-items:center;gap:16px;padding:9px 14px 0;border-bottom:1px solid ' + OL.LINE + ';font-size:12.5px"><span style="font-weight:700;color:' + OL.INK + ';padding-bottom:7px;border-bottom:2px solid ' + OL.BLUE + '">Focused</span><span style="color:' + OL.SUB + ';padding-bottom:9px">Other</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px;color:' + OL.SUB + ';font-size:11.5px;padding-bottom:9px">' + lic(AT.filter, 12, OL.SUB) + 'Unread</span></div>' +
+    '<div class="fmrun-listbox">' + body + '</div></div>';
+  return olChrome(c, step, 0, folders + list);
+}
+SKINS.MailInbox = Object.assign(SKINS.MailInbox || {}, { outlook: outlookInbox });
+
 function renderFrame(step, V) {
   const f = step.frame || {};
   const kind = f.type === 'custom' ? f.component : f.type;
@@ -1159,6 +1384,9 @@ function renderHero(s) {
     IssueRecord: ['matches', 'match', 'linked-new', 'steps', 'priority', 'comment'],
     FormResponse: ['response', 'answers', 'intent'],
     CompanyProfile: ['info', 'signals', 'picks'],
+    DayCalendar: ['events', 'declined', 'focus'],
+    TaskInbox: ['stream', 'count', 'details', 'due', 'row-#'],
+    MailInbox: ['stream', 'count', 'details', 'picks', 'row-#'],
     CampaignLeads: ['leads', 'stream', 'email', 'field-icebreaker', 'field-use-case', 'schedule', 'actions', 'count'],
   };
   var BADGES = { Supervised: 'Waits for your review', Assisted: 'Ready for you', Automated: 'Done' };
