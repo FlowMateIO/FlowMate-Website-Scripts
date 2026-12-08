@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.8. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.9. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.8';
+  var VERSION = '1.3.9';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -263,7 +263,7 @@ function slackChat(c, V, step) {
       (cd.title ? '<div style="font-weight:800;font-size:13px;margin-bottom:8px">' + esc(cd.title) + '</div>' : '') +
       (cd.fields ? '<div style="display:grid;grid-template-columns:repeat(' + cd.fields.length + ',minmax(0,1fr));gap:6px;margin-bottom:8px">' + cd.fields.map((f) => { const big = cd.fields.every((x) => String(x.value).length <= 5); return '<div style="background:#F8F8F8;border-radius:6px;padding:' + (big ? '7px 9px' : '5px 8px') + '"><div style="font-size:10.5px;color:#616061">' + esc(f.label) + '</div><div style="font-size:' + (big ? 17 : 13) + 'px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums">' + esc(f.value) + '</div></div>'; }).join('') + '</div>' : '') +
       (cd.rows || []).map((r) => '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px">' + initials(r.name, 20) + '<b style="font-weight:700">' + esc(r.name) + '</b><span style="color:#616061;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.detail) + '</span>' + (r.score ? '<span class="fmrun-pill fmrun-p-ok" style="margin-left:auto">' + esc(r.score) + '</span>' : '') + '</div>').join('') +
-      (cd.note ? '<div style="margin-top:9px;font-size:12.5px;color:#1D1C1D;line-height:1.45">' + esc(cd.note) + '</div>' : '') +
+      (cd.note ? '<div style="margin-top:9px;font-size:12.5px;color:#1D1C1D;line-height:1.45">' + esc(cd.note).replace(/\n/g, '<br>') + '</div>' : '') +
       (cd.inputs ? '<div class="' + V.cls('inputs') + '" style="display:flex;gap:10px;margin-top:10px;padding:2px">' + cd.inputs.map((inp) => '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11.5px;font-weight:800;color:#1D1C1D">' + esc(inp.label) + '</span><span style="display:inline-flex;align-items:center;gap:7px;border:1px solid #BBBABB;border-radius:5px;padding:5px 10px;font-size:12.5px;color:#1D1C1D;background:#fff">' + ic('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 13) + esc(inp.value) + '</span></div>').join('') + '</div>' : '') + '</div>' : '';
     const acts = isApp && c.actions && i === (c.messages || []).map((x) => !!x.app || /flowmate/i.test(x.author || '')).lastIndexOf(true) ? '<div class="' + V.cls('actions') + '" style="display:flex;gap:8px;margin-top:8px">' + c.actions.map((a, j) => '<span class="fmrun-act" style="font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:1px solid ' + (j === 0 ? '#007A5A' : '#BBBABB') + ';background:' + (j === 0 ? '#007A5A' : '#fff') + ';color:' + (j === 0 ? '#fff' : '#1D1C1D') + '">' + esc(a) + '</span>').join('') + '</div>' : '';
     const day = m.day ? '<div class="fmrun-sl-day"><span>' + esc(m.day) + '</span></div>' : '';
@@ -603,6 +603,7 @@ function hubspotRecord(c, V, step) {
   const card = (inner, extra) => '<div style="background:#fff;border:1px solid ' + LINE + ';border-radius:8px;' + (extra || '') + '">' + inner + '</div>';
   const val = (f) => {
     const k = f.key, shown = !k || V.on(k);
+    if (!shown && f.from) return '<span class="' + V.mark(k) + '" style="padding:1px 4px;margin-left:-4px;border-radius:3px">' + esc(f.from) + '</span>';
     return shown ? '<span class="' + (k ? V.mark(k) + V.enter(k) : '') + '" style="padding:1px 4px;margin-left:-4px;border-radius:3px;' + (k && V.fresh(k) ? 'background:#E5F5F8' : '') + '">' + esc(f.value) + '</span>' : '<span class="fmrun-sk" style="display:inline-block;width:90px"></span>';
   };
   const fields = (c.fields || []);
@@ -654,7 +655,7 @@ function hubspotRecord(c, V, step) {
   const cName = contactF ? contactF.value.split(',')[0] : '';
   const cRole = contactF ? (contactF.value.split(',')[1] || '').trim() : '';
   /* Data-driven side panels (content.panels: title, items: name, sub, email); without panels the old fixed set stays. */
-  const panels = c.panels ? c.panels.map((p) => side(p.title, (p.items || []).length ? p.items.map((it) => '<div style="display:flex;gap:8px;align-items:flex-start">' + initials(it.name, 24, '#7C98B6') + '<span style="min-width:0;line-height:1.35;font-size:11.5px;color:' + INK + '"><b style="display:block;color:#0091AE">' + esc(it.name) + '</b><span style="color:' + SUB + '">' + esc(it.sub || '') + '</span>' + (it.email ? '<br>' + esc(it.email) : '') + '</span></div>').join('') : '<span style="font-size:11.5px;color:' + SUB + ';line-height:1.4">' + esc(p.empty || '') + '</span>')).join('') : null;
+  const panels = c.panels ? c.panels.map((p) => side(p.title, (p.items || []).length ? p.items.map((it) => '<div class="' + (it.key ? V.mark(it.key) : '') + '" style="display:flex;gap:8px;align-items:flex-start;border-radius:4px;padding:2px;margin:-2px">' + initials(it.name, 24, '#7C98B6') + '<span style="min-width:0;line-height:1.35;font-size:11.5px;color:' + INK + '"><b style="display:block;color:#0091AE">' + esc(it.name) + '</b>' + (it.key && !V.on(it.key) && it.fromSub ? '<span style="color:' + SUB + '">' + esc(it.fromSub) + '</span>' : '<span class="' + (it.key ? V.enter(it.key) : '') + '" style="color:' + (it.key && V.fresh(it.key) ? '#00A36C;font-weight:700' : SUB) + '">' + esc(it.sub || '') + '</span>') + (it.email ? '<br>' + esc(it.email) : '') + '</span></div>').join('') : '<span style="font-size:11.5px;color:' + SUB + ';line-height:1.4">' + esc(p.empty || '') + '</span>')).join('') : null;
   const right = panels !== null ? '<div class="fmrun-side' + (isTask ? ' fmrun-hero-opt' : '') + '" style="width:190px;flex:none;display:flex;flex-direction:column;gap:8px">' + panels + '</div>' : '<div class="fmrun-side" style="width:190px;flex:none;display:flex;flex-direction:column;gap:8px">' +
     side('Contacts (1)', '<div style="display:flex;gap:8px;align-items:flex-start">' + initials(cName, 24, '#7C98B6') + '<span style="min-width:0;line-height:1.35;font-size:11.5px;color:' + INK + '"><b style="display:block;color:#0091AE">' + esc(cName) + '</b><span style="color:' + SUB + '">' + esc(cRole) + '</span><br>' + (emailF ? val(emailF) : '') + '</span></div>') +
     side('Deals (1)', '<div style="font-size:11.5px;line-height:1.4;color:' + INK + '"><b style="color:#0091AE">' + esc(co) + ' · Renewal</b><br><span style="color:' + SUB + '">Renewal · ' + esc((fields.find((f) => /renewal/i.test(f.label)) || {}).value || '') + '</span></div>') +
@@ -1096,6 +1097,95 @@ function outlookInbox(c, V, step) {
 }
 SKINS.MailInbox = Object.assign(SKINS.MailInbox || {}, { outlook: outlookInbox });
 
+
+/* ---------- v1.3.9: SignedDoc (candidate frame type "signed-doc"): PandaDoc ----------
+   A completed contract in the signing tool: document bar with status, the page with term, pricing table and
+   signature boxes, recipients panel. Keys: doc, terms (pricing table), start (the keyed section), agreed (FlowMate
+   annotation with what the agent pulled out), signers. Built abstract from Frank's PandaDoc screenshot. */
+function pandadocDoc(c, V, step) {
+  const GREEN = '#24A148', INK = '#242424', SUB = '#6F6F6F', LINE = '#E3E3E3';
+  const ic = (d, s, col) => lic(d, s || 16, col || '#6F6F6F');
+  const P = { menu: 'M4 6h16M4 12h16M4 18h16', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3', doc: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6', chat: 'M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4z', dots: 'M12 5h.01M12 12h.01M12 19h.01', blocks: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', money: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', grid: 'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z', folder: 'M3 6h6l2 2h10v11H3z', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14' };
+  const signers = c.signers || [];
+  const ini = (n) => initialsOf(n);
+  /* Top bar: menu, document name and status line, actions (no "Send document" once a contract is completed). */
+  const top = '<div style="height:50px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid ' + LINE + ';background:#fff">' + ic(P.menu, 18, '#525252') +
+    '<div style="min-width:0;display:flex;flex-direction:column;gap:1px"><b style="font-size:13.5px;color:' + INK + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(c.name) + '</b>' +
+    '<span style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:' + SUB + ';white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:' + GREEN + '"></span><b style="color:' + GREEN + ';font-weight:700">' + esc(c.status || 'Completed') + '</b> · ' + esc(c.value) + ' · ' + ic(P.folder, 12) + esc(c.folder || 'All documents') + ' · ' + esc(c.updated || '') + '</span></div>' +
+    '<span style="margin-left:auto;display:flex;align-items:center;gap:12px">' +
+    '<span style="display:flex;align-items:center"><span style="width:24px;height:24px;border-radius:50%;background:#E8F0FE;color:#3B6FD8;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff">' + esc(ini(signers[1] ? signers[1].name : 'TB')) + '</span><span style="width:24px;height:24px;border-radius:50%;background:#FDECE2;color:#C2410C;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;margin-left:-6px">' + esc(ini(signers[0] ? signers[0].name : 'SC')) + '</span></span>' +
+    '<span style="display:flex;align-items:center;gap:6px;border:1px solid #D0D0D0;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;color:#393939">' + ic(P.dl, 13, '#393939') + 'Download</span>' + ic(P.chat, 17) + ic(P.dots, 17) + '</span></div>';
+  const tools = '<div style="height:34px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid ' + LINE + ';background:#fff">' + ic(P.doc, 16) + '<span style="width:1px;height:18px;background:' + LINE + '"></span>' + ic(P.undo, 15, '#BDBDBD') + ic(P.redo, 15, '#BDBDBD') + '<span style="margin-left:auto;font-size:11px;color:' + SUB + '">7 pages</span></div>';
+  /* The page: title, parties, sections, pricing table, signature boxes. */
+  const secs = (c.sections || []).map((s) => '<div class="' + (s.key ? V.mark(s.key) : '') + '" style="display:flex;flex-direction:column;gap:3px;padding:3px 6px;margin:0 -6px;border-radius:4px"><b style="font-size:8.5px;letter-spacing:.08em;color:' + INK + ';text-transform:uppercase">' + esc(s.label) + '</b><span style="font-size:9.5px;line-height:1.45;color:#333">' + esc(s.text) + '</span></div>').join('');
+  const pr = c.pricing || { columns: [], rows: [] };
+  const table = '<div class="' + V.mark('terms') + '" style="border-radius:4px;padding:3px;margin:0 -3px"><table style="width:100%;border-collapse:collapse;font-size:9px;color:#333"><thead><tr>' + pr.columns.map((h, i) => '<th style="text-align:' + (i ? 'right' : 'left') + ';background:#F2F2F2;padding:5px 6px;font-weight:700;color:' + INK + '">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    pr.rows.map((r) => '<tr>' + r.map((x, i) => '<td style="text-align:' + (i ? 'right' : 'left') + ';padding:6px;border-bottom:1px solid ' + LINE + ';white-space:nowrap">' + esc(x) + '</td>').join('') + '</tr>').join('') +
+    '<tr><td colspan="' + (pr.columns.length - 1) + '" style="text-align:right;padding:6px;font-weight:700;color:' + INK + '">Total</td><td style="text-align:right;padding:6px;font-weight:800;color:' + INK + ';white-space:nowrap">' + esc(pr.total) + '</td></tr></tbody></table></div>';
+  const sig = (s, col) => '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:8.5px;color:#333">' + esc(s.name) + '</span>' +
+    '<span style="height:34px;border:1.5px solid ' + col + ';border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:17px;color:#1F1F3A;font-style:italic">' + esc(s.sig || s.name) + '</span>' +
+    '<span style="height:16px;border:1.5px solid ' + col + ';border-radius:2px;font-size:8.5px;color:#333;display:flex;align-items:center;padding:0 5px">' + esc(s.date) + '</span></div>';
+  const sigs = '<div class="' + V.mark('signers') + '" style="display:flex;gap:22px;padding:3px;margin:6px -3px 0;border-radius:4px">' + signers.map((s, i) => sig(s, i ? '#E8862A' : GREEN)).join('') + '</div>';
+  const agreed = c.agreed && V.on('agreed') ? '<span style="position:absolute;right:14px;top:-11px;z-index:2">' + fmNote(c.agreed, V.enter('agreed')) + '</span>' : '';
+  const page = '<div style="flex:1;min-width:0;background:#EDEDED;display:flex;justify-content:center;padding:16px 0 0;overflow:hidden">' +
+    '<div class="' + V.mark('doc') + '" style="position:relative;width:380px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:36px 30px 16px;display:flex;flex-direction:column;gap:12px">' + agreed +
+    '<div style="font-size:21px;font-weight:700;color:#2B2B2B;letter-spacing:-.01em;line-height:1.15;font-family:\'Lato\',\'Inter\',system-ui,sans-serif">' + esc(c.title) + '</div>' +
+    '<span style="font-size:9.5px;color:' + SUB + ';margin-top:-10px;margin-bottom:6px">' + esc(c.parties || '') + '</span>' + secs + table + sigs + '</div></div>';
+  /* Side icons and recipients panel. */
+  const rail = '<div style="width:40px;flex:none;border-left:1px solid ' + LINE + ';background:#fff;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px">' + ic(P.blocks, 17) + ic(P.money, 17) + ic(P.grid, 17) + '</div>';
+  const person = (s, i) => '<div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid ' + LINE + '"><span style="width:26px;height:26px;border-radius:50%;background:' + (i ? '#E8F0FE' : '#FDECE2') + ';color:' + (i ? '#3B6FD8' : '#C2410C') + ';font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none">' + esc(ini(s.name)) + '</span>' +
+    '<span style="min-width:0;flex:1;line-height:1.3"><b style="display:block;font-size:12px;color:' + INK + '">' + esc(s.name) + '</b><span style="font-size:10.5px;color:' + SUB + '">' + esc(s.role || '') + '</span></span>' +
+    '<span style="width:18px;height:18px;border-radius:50%;background:' + GREEN + ';display:flex;align-items:center;justify-content:center;flex:none">' + svg(CHECK, 11, '#fff', 3.4) + '</span></div>';
+  const panel = '<div class="fmrun-side" style="width:206px;flex:none;border-left:1px solid ' + LINE + ';background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><b style="font-size:14px;color:' + INK + '">Recipients</b>' +
+    '<span style="display:inline-flex;align-self:flex-start;align-items:center;gap:5px;font-size:11px;font-weight:700;color:' + GREEN + ';background:#E7F6EC;border-radius:999px;padding:3px 9px">' + svg(CHECK, 11, GREEN, 3.2) + 'All signed</span>' +
+    signers.map(person).join('') + '<span style="font-size:10.5px;color:' + SUB + ';margin-top:4px;line-height:1.4">Signing order: Brindlewood, then Acme Corp</span></div>';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#fff">' + top + tools +
+    '<div style="flex:1;min-height:0;display:flex">' + page + rail + panel + '</div></div>';
+}
+FRAMES.SignedDoc = pandadocDoc;
+SKINS.SignedDoc = { pandadoc: pandadocDoc };
+
+/* ---------- v1.3.9: OrgProfile (candidate frame type "org-profile"): Zendesk ----------
+   An organization in the help desk, created by the run: organization fields with the handover in its notes,
+   its users with the main contact, and the contact's user card. Keys: org, notes, contact. Built from Frank's
+   Zendesk screenshots (agent workspace, customers list, user panel). */
+function zendeskOrg(c, V, step) {
+  const TEAL = '#30A2B5', INK = '#2F3941', SUB = '#68737D', LINE = '#E9EBED';
+  const ct = c.contact || {};
+  const orgOn = V.on('org'), cOn = V.on('contact');
+  const field = (label, html, key, h) => '<div style="display:flex;flex-direction:column;gap:5px"><span style="font-size:11.5px;color:' + SUB + '">' + esc(label) + '</span><div class="' + (key ? V.mark(key) : '') + '" style="border:1px solid #D8DCDE;border-radius:4px;background:#fff;padding:6px 9px;font-size:12px;color:' + INK + ';display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:' + (h || 18) + 'px">' + html + '</div></div>';
+  const tag = (t) => '<span style="background:#E9EBED;border-radius:3px;padding:1px 7px;font-size:11px;color:#49545C">' + esc(t) + '</span>';
+  const sk = (w) => '<span class="fmrun-sk" style="width:' + w + '"></span>';
+  const notes = V.on('notes') ? '<div class="' + V.enter('notes') + '" style="display:flex;flex-direction:column;gap:4px;line-height:1.4">' + (c.notes || []).map((n) => '<span>' + esc(n) + '</span>').join('') + '</div>' : sk('80%') + sk('65%') + sk('72%');
+  const left = '<div style="width:236px;flex:none;border-right:1px solid ' + LINE + ';padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#fff">' +
+    field('Tags', orgOn ? '<span style="display:flex;gap:5px;flex-wrap:wrap">' + (c.tags || []).map(tag).join('') + '</span>' : sk('60%')) +
+    field('Details', orgOn ? esc(c.details || '') : sk('70%')) +
+    field('Notes', notes, 'notes', 120) + '</div>';
+  const cell = (t, w, b) => '<span style="' + (w ? 'width:' + w + ';flex:none;' : 'flex:1;min-width:0;') + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (b ? 'font-weight:700;color:' + INK : 'color:#49545C') + '">' + t + '</span>';
+  const row = cOn ? '<div class="' + V.enter('contact') + V.mark('contact') + '" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid ' + LINE + ';font-size:12px">' + avatar(ct.id, 28) + '<span style="min-width:0;display:flex;flex-direction:column;line-height:1.35"><span style="color:#1F73B7;font-weight:600">' + esc(ct.name) + '</span><span style="color:#49545C;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(ct.role || '') + ' · ' + esc(ct.email) + '</span></span></div>'
+    : '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:30px 0;color:' + SUB + ';font-size:12px">' + lic(IC.user, 22, '#C2C8CC') + 'No users in this organization yet</div>';
+  const center = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;padding:16px 20px;gap:12px">' +
+    '<div style="display:flex;align-items:center;gap:10px">' + (orgOn ? '<span style="width:34px;height:34px;border-radius:6px;background:#FFEDE5;color:#C2410C;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center">' + esc(String(c.name).charAt(0)) + '</span><span style="display:flex;flex-direction:column"><b style="font-size:18px;color:' + INK + ';font-weight:600">' + esc(c.name) + '</b><span style="font-size:11px;color:' + SUB + '">' + esc(c.domain || '') + ' · created today</span></span>' : sk('40%')) + '</div>' +
+    '<div style="display:flex;gap:22px;border-bottom:1px solid ' + LINE + ';font-size:12px"><span style="color:#87929D;padding-bottom:7px">Tickets (0)</span><span style="color:' + TEAL + ';border-bottom:2px solid ' + TEAL + ';padding-bottom:7px;font-weight:600">Users (' + (cOn ? 1 : 0) + ')</span></div>' +
+    '<div style="display:flex;gap:12px;padding:8px 12px;background:#F8F9F9;border-radius:4px;font-size:11px;font-weight:700;color:' + SUB + '">' + cell('Name') + '</div>' + row + '</div>';
+  const card = cOn ? '<div class="fmrun-side ' + V.enter('contact') + '" style="width:220px;flex:none;border-left:1px solid ' + LINE + ';padding:14px 14px;display:flex;flex-direction:column;gap:10px;background:#fff">' +
+    '<div style="display:flex;align-items:center;gap:9px">' + avatar(ct.id, 32) + '<b style="font-size:14px;color:' + INK + ';font-weight:600">' + esc(ct.name) + '</b></div>' +
+    '<span style="display:flex;align-items:center;gap:8px;font-size:12px;color:#1F73B7">' + lic(IC.mail, 13, SUB) + esc(ct.email) + '</span>' +
+    '<span style="display:flex;align-items:center;gap:8px;font-size:12px;color:' + INK + '">' + lic(IC.layers, 13, SUB) + esc(c.name) + '</span>' +
+    '<span style="display:flex;align-items:center;gap:8px">' + lic(IC.note, 13, SUB) + (ct.tags || []).map(tag).join('') + '</span>' +
+    '<div style="border:1px solid #D8DCDE;border-radius:4px;padding:7px 9px;font-size:11.5px;color:' + INK + ';line-height:1.4">' + esc(ct.note || '') + '</div></div>'
+    : '<div class="fmrun-side" style="width:220px;flex:none;border-left:1px solid ' + LINE + ';padding:14px;display:flex;flex-direction:column;gap:10px;background:#fff">' + sk('60%') + sk('80%') + sk('50%') + '</div>';
+  const navI = (d, on) => '<span style="width:46px;height:38px;display:flex;align-items:center;justify-content:center;' + (on ? 'background:' + TEAL + ';color:#fff' : 'color:#9FB7BA') + '">' + lic(d, 16) + '</span>';
+  const rail = '<div class="fmrun-side" style="width:46px;flex:none;background:#03363D;display:flex;flex-direction:column;align-items:center;padding-top:10px"><span style="height:34px;display:flex;align-items:center">' + appChip(step.app, 22) + '</span>' + navI(IC.home) + navI(IC.inbox) + navI(IC.user, true) + navI(IC.chart) + navI(IC.gear) + '</div>';
+  const top = '<div style="height:38px;flex:none;display:flex;align-items:center;background:#fff;border-bottom:1px solid ' + LINE + '"><span style="height:100%;display:flex;align-items:center;gap:8px;padding:0 16px;border-right:1px solid ' + LINE + ';background:#F8F9F9;font-size:12.5px;color:' + INK + ';min-width:150px">' + lic(IC.layers, 14, SUB) + esc(orgOn ? c.name : 'New organization') + '</span><span style="padding:0 14px;font-size:12.5px;color:#87929D">+ Add</span><span style="margin-left:auto;display:flex;align-items:center;gap:14px;padding:0 14px;color:' + SUB + '">' + lic(IC.search, 15) + lic(IC.inbox, 15) + avatar(c.agent, 22) + '</span></div>';
+  const crumb = (t, on) => '<span style="padding:5px 12px;font-size:11.5px;border:1px solid ' + (on ? TEAL : '#D8DCDE') + ';margin-left:-1px;' + (on ? 'background:' + TEAL + ';color:#fff' : 'color:' + SUB + ';background:#fff') + '">' + esc(t) + '</span>';
+  const sub = '<div style="height:38px;flex:none;display:flex;align-items:center;padding:0 14px;border-bottom:1px solid ' + LINE + ';background:#fff"><span style="display:flex;border-radius:4px;overflow:hidden">' + crumb(orgOn ? c.name : 'Organization', true) + (cOn ? crumb(ct.name) : '') + '</span><span style="margin-left:auto;border:1px solid ' + TEAL + ';color:' + TEAL + ';border-radius:4px;padding:4px 14px;font-size:11.5px">Apps</span></div>';
+  return '<div style="position:absolute;inset:0;display:flex;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#fff">' + rail + '<div style="flex:1;min-width:0;display:flex;flex-direction:column">' + top + sub +
+    '<div class="' + (V.fresh('org') ? 'fmrun-k-enter' : '') + '" style="flex:1;min-height:0;display:flex">' + left + center + card + '</div></div></div>';
+}
+FRAMES.OrgProfile = zendeskOrg;
+SKINS.OrgProfile = { zendesk: zendeskOrg };
+
 function renderFrame(step, V) {
   const f = step.frame || {};
   const kind = f.type === 'custom' ? f.component : f.type;
@@ -1387,6 +1477,8 @@ function renderHero(s) {
     DayCalendar: ['events', 'declined', 'focus'],
     TaskInbox: ['stream', 'count', 'details', 'due', 'row-#'],
     MailInbox: ['stream', 'count', 'details', 'picks', 'row-#'],
+    SignedDoc: ['doc', 'terms', 'start', 'agreed', 'signers'],
+    OrgProfile: ['org', 'notes', 'contact'],
     CampaignLeads: ['leads', 'stream', 'email', 'field-icebreaker', 'field-use-case', 'schedule', 'actions', 'count'],
   };
   var BADGES = { Supervised: 'Waits for your review', Assisted: 'Ready for you', Automated: 'Done' };
@@ -1424,6 +1516,8 @@ function renderHero(s) {
       if (!FRAMES[ft]) err(n + ': frame "' + ft + '" is not built yet.');
       var allowed = (KEYS[ft] || []).slice();
       if (f.type === 'crm-record') ((f.content || {}).fields || []).forEach(function (x) { if (x.key) allowed.push(x.key); });
+      if (f.type === 'crm-record') ((f.content || {}).panels || []).forEach(function (p) { (p.items || []).forEach(function (x) { if (x.key) allowed.push(x.key); }); });
+      if (f.component === 'SignedDoc') ((f.content || {}).sections || []).forEach(function (x) { if (x.key) allowed.push(x.key); });
       (st.lines || []).forEach(function (l) {
         (l.show || []).concat(l.mark || []).forEach(function (k) {
           var ok = allowed.indexOf(k) >= 0 || allowed.some(function (a) { return /#$/.test(a) && new RegExp('^' + a.slice(0, -1) + '\\d+$').test(k); });
