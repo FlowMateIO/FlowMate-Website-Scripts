@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.10. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.11. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.10';
+  var VERSION = '1.3.11';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -1392,6 +1392,9 @@ function renderHero(s) {
     if (key === this.lastKey && !force) return;
     this.lastKey = key;
     var ae = document.activeElement, fi = this.kbd && ae && this.inner.contains(ae) && ae.getAttribute('data-i');
+    /* v1.3.11: where the step list stands right now (also mid-glide), so the rebuilt list can continue from there. */
+    var oldList = this.inner.querySelector('.fmrun-rl-scroll'), curY = null;
+    if (oldList && window.DOMMatrixReadOnly) { try { curY = new DOMMatrixReadOnly(getComputedStyle(oldList).transform).m42; } catch (e) { curY = null; } }
     this.inner.innerHTML = this.compact ? renderCompact(s, state) : renderCard(s, state);
     if (this.compact) this.sizeCompact();
     if (fi !== null && fi !== false && fi !== undefined) {
@@ -1402,7 +1405,16 @@ function renderHero(s) {
     var row = scroll && (scroll.querySelector('.fmrun-row.fmrun-run') || scroll.querySelector('.fmrun-row[data-i="' + (s.steps.length - 1) + '"]'));
     if (row) {
       var bottom = row.offsetTop + row.offsetHeight + 24;
-      scroll.style.transform = 'translateY(' + -Math.max(0, bottom - scroll.parentElement.clientHeight) + 'px)';
+      var y = -Math.max(0, bottom - scroll.parentElement.clientHeight);
+      /* v1.3.11: the list is rebuilt on every draw, so start the new list where the old one stood and let it
+         glide to its new place (before, it snapped, e.g. when a long step collapsed into its result line). */
+      var prev = force ? y : (typeof curY === 'number' && isFinite(curY) ? curY : (typeof this.listY === 'number' ? this.listY : y));
+      scroll.style.transition = 'none';
+      scroll.style.transform = 'translateY(' + prev + 'px)';
+      void scroll.offsetHeight;
+      scroll.style.transition = '';
+      if (prev !== y) scroll.style.transform = 'translateY(' + y + 'px)';
+      this.listY = y;
     }
   };
 
