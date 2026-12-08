@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.9. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.10. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.9';
+  var VERSION = '1.3.10';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -1119,9 +1119,9 @@ function pandadocDoc(c, V, step) {
   /* The page: title, parties, sections, pricing table, signature boxes. */
   const secs = (c.sections || []).map((s) => '<div class="' + (s.key ? V.mark(s.key) : '') + '" style="display:flex;flex-direction:column;gap:3px;padding:3px 6px;margin:0 -6px;border-radius:4px"><b style="font-size:8.5px;letter-spacing:.08em;color:' + INK + ';text-transform:uppercase">' + esc(s.label) + '</b><span style="font-size:9.5px;line-height:1.45;color:#333">' + esc(s.text) + '</span></div>').join('');
   const pr = c.pricing || { columns: [], rows: [] };
-  const table = '<div class="' + V.mark('terms') + '" style="border-radius:4px;padding:3px;margin:0 -3px"><table style="width:100%;border-collapse:collapse;font-size:9px;color:#333"><thead><tr>' + pr.columns.map((h, i) => '<th style="text-align:' + (i ? 'right' : 'left') + ';background:#F2F2F2;padding:5px 6px;font-weight:700;color:' + INK + '">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
-    pr.rows.map((r) => '<tr>' + r.map((x, i) => '<td style="text-align:' + (i ? 'right' : 'left') + ';padding:6px;border-bottom:1px solid ' + LINE + ';white-space:nowrap">' + esc(x) + '</td>').join('') + '</tr>').join('') +
-    '<tr><td colspan="' + (pr.columns.length - 1) + '" style="text-align:right;padding:6px;font-weight:700;color:' + INK + '">Total</td><td style="text-align:right;padding:6px;font-weight:800;color:' + INK + ';white-space:nowrap">' + esc(pr.total) + '</td></tr></tbody></table></div>';
+  const table = '<div class="' + V.mark('terms') + '" style="border-radius:4px;padding:3px;margin:0 -3px"><table style="width:100%;border-collapse:collapse;font-size:9px;color:#333"><thead><tr>' + pr.columns.map((h, i) => '<th style="text-align:' + (i ? 'right' : 'left') + ';background:#F2F2F2;padding:5px;font-weight:700;color:' + INK + ';white-space:nowrap">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    pr.rows.map((r) => '<tr>' + r.map((x, i) => '<td style="text-align:' + (i ? 'right' : 'left') + ';padding:6px 5px;border-bottom:1px solid ' + LINE + ';vertical-align:top;line-height:1.35;' + (i === r.length - 1 ? 'white-space:nowrap' : '') + '">' + esc(x) + '</td>').join('') + '</tr>').join('') +
+    '<tr><td colspan="' + (pr.columns.length - 1) + '" style="text-align:right;padding:6px 5px;font-weight:700;color:' + INK + '">Total</td><td style="text-align:right;padding:6px;font-weight:800;color:' + INK + ';white-space:nowrap">' + esc(pr.total) + '</td></tr></tbody></table></div>';
   const sig = (s, col) => '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:8.5px;color:#333">' + esc(s.name) + '</span>' +
     '<span style="height:34px;border:1.5px solid ' + col + ';border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:\'Brush Script MT\',\'Segoe Script\',cursive;font-size:17px;color:#1F1F3A;font-style:italic">' + esc(s.sig || s.name) + '</span>' +
     '<span style="height:16px;border:1.5px solid ' + col + ';border-radius:2px;font-size:8.5px;color:#333;display:flex;align-items:center;padding:0 5px">' + esc(s.date) + '</span></div>';
