@@ -1,8 +1,8 @@
 /* The run card: product UI, always light. */
 .fmrun-rc { width:1280px; height:640px; background:#fff; border:1px solid #E6E7EE; border-radius:16px; box-shadow:0 4px 16px rgba(11,11,46,.06); display:grid; grid-template-columns:400px minmax(0,1fr); overflow:hidden; color:#0B0B2E; font-family:inherit; }
 .fmrun-rl { min-height:0; padding:24px 0 34px 20px; display:flex; flex-direction:column; gap:18px; }
-.fmrun-rl-head { margin-right:20px; display:flex; align-items:center; gap:12px; padding:0 4px; }
-.fmrun-rl-title { flex:1; font-size:23px; font-weight:900; letter-spacing:-0.01em; line-height:1.2; }
+.fmrun-rl-head { margin-right:0; display:flex; align-items:center; gap:9px; padding:0; }
+.fmrun-rl-title { flex:1; min-width:0; font-size:23px; font-weight:900; letter-spacing:-0.02em; line-height:1.2; text-wrap:balance; }
 .fmrun-rl-trig { margin-right:20px; padding-left:10px; display:flex; align-items:center; gap:12px; font-size:12px; color:#6B6E83; }
 .fmrun-rl-trig span:last-child { background:#F5F5F8; border:1px solid #E6E7EE; border-radius:999px; padding:4px 10px; white-space:nowrap; }
 .fmrun-rl-trig b { color:#0B0B2E; }
