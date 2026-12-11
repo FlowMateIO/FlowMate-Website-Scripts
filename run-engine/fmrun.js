@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.11. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.12. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.11';
+  var VERSION = '1.3.12';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -237,6 +237,8 @@ function lemlistCampaign(c, V, step) {
 }
 SKINS.CampaignLeads = { lemlist: lemlistCampaign };
 
+/* v1.3.12: @mentions styled like Slack in section items too. */
+const slackMention = (t) => esc(t).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#1264A3;background:rgba(29,155,209,.12);border-radius:3px;padding:0 2px;font-weight:600">@$1</span>');
 function slackChat(c, V, step) {
   const ic = (d, s) => '<svg width="' + (s || 15) + '" height="' + (s || 15) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="' + d + '"/></svg>';
   const P = { home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', dm: 'M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4z', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', files: 'M8 3h8l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' };
@@ -257,7 +259,7 @@ function slackChat(c, V, step) {
     const head = '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:13.5px;font-weight:800">' + esc(m.author) + '</b>' + (isApp ? '<span class="fmrun-sl-app">APP</span>' : '') + '<span style="font-size:11.5px;color:#616061">' + esc(m.time) + '</span></div>';
     const avatarHtml = isApp ? '<span style="width:34px;height:34px;border-radius:7px;background:#EEECFF;display:flex;align-items:center;justify-content:center;flex:none">' + fmLogo(22) + '</span>' : initials(m.author, 34).replace('border-radius:50%', 'border-radius:7px');
     /* v1.3.8: message sections (bold title, bullet items) and a footer line, like a Slack mrkdwn brief. */
-    const secs = m.sections ? '<div style="display:flex;flex-direction:column;gap:5px;margin-top:5px;font-size:12.5px;line-height:1.32;color:#1D1C1D">' + m.sections.map((x) => (x.items || []).length === 1 && x.inline ? '<div><b style="font-weight:800">' + esc(x.title) + ':</b> ' + esc(x.items[0]) + '</div>' : '<div><b style="font-weight:800">' + esc(x.title) + '</b>' + (x.items || []).map((t) => '<div>&bull; ' + esc(t) + '</div>').join('') + '</div>').join('') + (m.footer ? '<div>' + esc(m.footer) + '</div>' : '') + '</div>' : '';
+    const secs = m.sections ? '<div style="display:flex;flex-direction:column;gap:5px;margin-top:5px;font-size:12.5px;line-height:1.32;color:#1D1C1D">' + m.sections.map((x) => (x.items || []).length === 1 && x.inline ? '<div><b style="font-weight:800">' + esc(x.title) + ':</b> ' + esc(x.items[0]) + '</div>' : '<div><b style="font-weight:800">' + esc(x.title) + '</b>' + (x.items || []).map((t) => '<div>&bull; ' + slackMention(t) + '</div>').join('') + '</div>').join('') + (m.footer ? '<div>' + esc(m.footer) + '</div>' : '') + '</div>' : '';
     const cd = m.card;
     const card = cd ? '<div class="fmrun-sl-card ' + V.cls('card') + '">' +
       (cd.title ? '<div style="font-weight:800;font-size:13px;margin-bottom:8px">' + esc(cd.title) + '</div>' : '') +
@@ -266,7 +268,8 @@ function slackChat(c, V, step) {
       (cd.note ? '<div style="margin-top:9px;font-size:12.5px;color:#1D1C1D;line-height:1.45">' + esc(cd.note).replace(/\n/g, '<br>') + '</div>' : '') +
       (cd.inputs ? '<div class="' + V.cls('inputs') + '" style="display:flex;gap:10px;margin-top:10px;padding:2px">' + cd.inputs.map((inp) => '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11.5px;font-weight:800;color:#1D1C1D">' + esc(inp.label) + '</span><span style="display:inline-flex;align-items:center;gap:7px;border:1px solid #BBBABB;border-radius:5px;padding:5px 10px;font-size:12.5px;color:#1D1C1D;background:#fff">' + ic('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 13) + esc(inp.value) + '</span></div>').join('') + '</div>' : '') + '</div>' : '';
     const acts = isApp && c.actions && i === (c.messages || []).map((x) => !!x.app || /flowmate/i.test(x.author || '')).lastIndexOf(true) ? '<div class="' + V.cls('actions') + '" style="display:flex;gap:8px;margin-top:8px">' + c.actions.map((a, j) => '<span class="fmrun-act" style="font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:6px;border:1px solid ' + (j === 0 ? '#007A5A' : '#BBBABB') + ';background:' + (j === 0 ? '#007A5A' : '#fff') + ';color:' + (j === 0 ? '#fff' : '#1D1C1D') + '">' + esc(a) + '</span>').join('') + '</div>' : '';
-    const day = m.day ? '<div class="fmrun-sl-day"><span>' + esc(m.day) + '</span></div>' : '';
+    const dk = 'message-' + (i + 1);
+    const day = m.day ? '<div class="fmrun-sl-day' + (V.on(dk) ? V.enter(dk) : ' fmrun-k-hidden') + '"><span>' + esc(m.day) + '</span></div>' : '';
     return day + '<div class="' + V.cls('message-' + (i + 1)) + '" style="display:flex;gap:9px;align-items:flex-start;padding:6px 18px">' + avatarHtml + '<div style="min-width:0;flex:1">' + head + '<div style="font-size:13.5px;line-height:1.46;color:#1D1C1D;margin-top:1px">' + esc(m.text).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#1264A3;background:rgba(29,155,209,.12);border-radius:3px;padding:0 2px;font-weight:600">@$1</span>') + '</div>' + secs + card + acts + '</div></div>';
   }).join('');
   const main = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff">' +
@@ -1186,6 +1189,150 @@ function zendeskOrg(c, V, step) {
 FRAMES.OrgProfile = zendeskOrg;
 SKINS.OrgProfile = { zendesk: zendeskOrg };
 
+/* ---------- WorkLists (custom, candidate frame type "work-lists"): open work read from several task tools in turn ---------- */
+/* Content: views (array, in reading order), each with key (the show key that opens it), app (asana, linear or pipedrive),
+   title, count (from, to), note (FlowMate annotation for data the app doesn't show), plus the view's own data:
+   Asana: sections (name, rows: name, assignee cast ID or null, due, dueTone: late | soon, tag, tagColor).
+   Linear: team, groups (name, rows: key, title, priority, status, due, overdue, assignee, comment).
+   Pipedrive: filter, rows (subject, type, deal, user, due, overdue).
+   Keys: each view's key (the view appears when its line starts; the latest shown view is on screen), people
+   (FlowMate note: people matched across tools). Every view stays true to its app: data the app doesn't show is a FlowMate note. */
+const asanaIc = (d, s, c) => lic(d, s || 14, c || 'currentColor');
+const ASANA_TAG = { Marketing: ['#F9D5E5', '#8A1F4C'], Product: ['#D6E4FF', '#1F3F8A'], CS: ['#D4F2E4', '#0F5B3A'], Sales: ['#FFE7C2', '#7A4A00'] };
+function asanaTop() {
+  return '<div style="height:40px;flex:none;background:#2A2B2D;display:flex;align-items:center;gap:12px;padding:0 14px">' + asanaIc('M4 6h16M4 12h16M4 18h16', 16, '#E8E8E9') +
+    '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #5C5D60;border-radius:999px;padding:3px 11px 3px 4px;color:#F5F4F3;font-size:12.5px;font-weight:600"><span style="width:18px;height:18px;border-radius:50%;background:#F06A6A;display:flex;align-items:center;justify-content:center">' + asanaIc('M12 6v12M6 12h12', 11, '#fff') + '</span>Create</span>' +
+    '<span style="flex:1;max-width:340px;margin:0 auto;display:flex;align-items:center;gap:7px;background:#565557;border-radius:999px;padding:5px 12px;color:#C9C8C8;font-size:12px">' + asanaIc(IC.search, 13, '#C9C8C8') + 'Search ' + esc(WS.n) + '</span>' +
+    '<span style="width:24px"></span></div>';
+}
+function asanaHead(title, tab) {
+  const t = (n, on) => '<span style="display:inline-flex;align-items:center;gap:5px;padding:0 0 8px;font-size:12.5px;' + (on ? 'color:#1E1F21;font-weight:600;border-bottom:2px solid #1E1F21' : 'color:#6D6E6F') + '">' + n + '</span>';
+  return '<div style="flex:none;padding:12px 18px 0;border-bottom:1px solid #EDEAE9;background:#fff"><div style="display:flex;align-items:center;gap:10px"><span style="width:26px;height:26px;border-radius:6px;background:#4573D2;display:flex;align-items:center;justify-content:center">' + asanaIc('M5 7h14M5 12h14M5 17h9', 15, '#fff') + '</span><b style="font-size:17px;color:#1E1F21">' + esc(title) + '</b>' + asanaIc('M6 9l6 6 6-6', 13, '#6D6E6F') + '<span style="color:#F1BD6C;font-size:14px">&#9733;</span><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#6D6E6F;margin-left:6px"><span style="width:10px;height:10px;border-radius:50%;border:1.5px solid #6D6E6F"></span>Set status</span></div>' +
+    '<div style="display:flex;gap:18px;margin-top:10px">' + ['Overview', 'List', 'Board', 'Timeline', 'Calendar', 'Files'].map((n) => t(n, n === (tab || 'List'))).join('') + '</div></div>';
+}
+function asanaRows(c, V, opts) {
+  opts = opts || {};
+  const grid = opts.narrow ? 'grid-template-columns:minmax(0,1fr) 92px' : 'grid-template-columns:minmax(0,1fr) 150px 92px 96px';
+  const fresh = !!opts.fresh;
+  let k = 0;
+  const row = (r) => {
+    const i = k++;
+    const tg = ASANA_TAG[r.tag] || ['#EDEAE9', '#3C3D3F'];
+    const sel = opts.selected && r.name === opts.selected;
+    const due = '<span style="font-size:12px;color:' + (r.dueTone === 'late' ? '#C92F54' : r.dueTone === 'soon' ? '#58A182' : '#3C3D3F') + '">' + esc(r.due || '') + '</span>';
+    const who = r.assignee ? '<span style="display:flex;align-items:center;gap:6px;min-width:0">' + avatar(r.assignee, 20) + '<span style="font-size:12px;color:#3C3D3F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc((CAST[r.assignee] || { n: r.assignee }).n) + '</span></span>' : '<span style="display:flex;align-items:center;gap:6px"><span style="width:20px;height:20px;border-radius:50%;border:1px dashed #9CA0A6;display:flex;align-items:center;justify-content:center">' + asanaIc(IC.user, 11, '#9CA0A6') + '</span></span>';
+    return '<div class="' + (fresh ? 'fmrun-k-enter' : '') + '" style="' + (fresh ? 'animation-delay:' + (i * 0.12).toFixed(2) + 's;' : '') + 'display:grid;' + grid + ';align-items:center;height:34px;padding:0 18px 0 34px;border-bottom:1px solid #EDEAE9;background:' + (sel ? '#EDF1FC' : '#fff') + '">' +
+      '<span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="width:15px;height:15px;border-radius:50%;border:1.5px solid #9CA0A6;flex:none;display:flex;align-items:center;justify-content:center">' + asanaIc('M6 12l4 4 8-8', 9, '#9CA0A6') + '</span><span style="font-size:12.5px;color:#1E1F21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</span></span>' +
+      (opts.narrow ? due : who + due + '<span><span style="display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;background:' + tg[0] + ';color:' + tg[1] + '">' + esc(r.tag || '') + '</span></span>') + '</div>';
+  };
+  const head = opts.narrow ? '' : '<div style="display:grid;' + grid + ';align-items:center;height:30px;padding:0 18px 0 34px;border-bottom:1px solid #EDEAE9;font-size:11.5px;color:#6D6E6F"><span>Task name</span><span>Assignee</span><span>Due date</span><span>Team</span></div>';
+  return head + (c.sections || []).map((s) => '<div style="display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;font-size:14px;font-weight:600;color:#1E1F21;border-bottom:1px solid #EDEAE9">' + asanaIc('M6 9l6 6 6-6', 13, '#1E1F21') + esc(s.name) + '</div>' + (s.rows || []).map(row).join('')).join('');
+}
+function asanaListView(v, V, fresh, note) {
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + asanaTop() + asanaHead(v.title) +
+    '<div style="flex:none;display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:1px solid #EDEAE9;font-size:12px;color:#6D6E6F"><span style="display:inline-flex;align-items:center;gap:5px;border:1px solid #CFCBCB;border-radius:6px;padding:4px 9px;color:#1E1F21">' + asanaIc('M12 6v12M6 12h12', 12, '#1E1F21') + 'Add new</span>' + note +
+    '<span style="margin-left:auto;display:flex;gap:14px"><span>Filter</span><span>Sort</span><span>Group</span><span>Options</span></span></div>' +
+    '<div style="flex:1;min-height:0;overflow:hidden">' + asanaRows(v, V, { fresh: fresh }) + '</div></div>';
+}
+function linearListView(v, V, fresh, note) {
+  const stC = (s) => /progress/i.test(s || '')
+    ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex:none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#F2C94C" stroke-width="1.6"/><path d="M7 3.2A3.8 3.8 0 0 1 7 10.8z" fill="#F2C94C"/></svg>'
+    : '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex:none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#9BA0AE" stroke-width="1.6"/></svg>';
+  let k = 0;
+  const row = (r) => {
+    const i = k++;
+    return '<div class="' + (fresh ? 'fmrun-k-enter' : '') + '" style="' + (fresh ? 'animation-delay:' + (i * 0.12).toFixed(2) + 's;' : '') + 'display:flex;align-items:center;gap:9px;height:36px;padding:0 16px 0 18px;border-bottom:1px solid #353844;font-size:12.5px;color:#E6E6E8">' +
+      priIcon(r.priority) + '<span style="width:58px;flex:none;color:#8A8F9C;font-size:11.5px">' + esc(r.key) + '</span>' + stC(r.status) +
+      '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</span>' + (r.comment ? fmNote(r.comment) : '') +
+      '<span style="margin-left:auto;display:flex;align-items:center;gap:8px;flex:none">' + (r.due ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid ' + (r.overdue ? '#7A3B3B' : '#4A4E5E') + ';color:' + (r.overdue ? '#F2A0A0' : '#A0A4B0') + ';white-space:nowrap">' + lic(IC.cal, 11) + esc(r.due) + '</span>' : '') + avatar(r.assignee, 18) + '</span></div>';
+  };
+  const grp = (g) => '<div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 18px;background:#33364A;font-size:12px;font-weight:600;color:#D6D8DE;border-bottom:1px solid #353844">' + stC(g.name) + esc(g.name) + '<span style="color:#8A8F9C;font-weight:500">' + esc(String(g.total || (g.rows || []).length)) + '</span></div>';
+  const nav = (t, d, on) => '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:12.5px;color:' + (on ? '#E6E6E8' : '#D6D8DE') + ';' + (on ? 'background:#3D4050;font-weight:600' : '') + '">' + lic(d, 13, '#A0A4B0') + esc(t) + '</div>';
+  const side = '<div class="fmrun-side" style="width:170px;flex:none;background:#262833;border-right:1px solid #3F4250;padding:10px 8px;display:flex;flex-direction:column;gap:2px">' +
+    '<div style="display:flex;align-items:center;gap:7px;padding:2px 4px 10px">' + wsTile(18, 5, '#1F4D3A', '#fff') + '<b style="font-size:12.5px;color:#E6E6E8">' + esc(WS.n) + ' ▾</b></div>' +
+    nav('Inbox', IC.inbox) + nav('My issues', IC.user) + '<div style="font-size:11px;color:#A0A4B0;padding:10px 8px 3px">Your teams ▾</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;font-size:12.5px;color:#D6D8DE"><span style="width:16px;height:16px;border-radius:4px;background:#5E6AD2"></span>' + esc(v.team || 'Product') + '</div>' +
+    '<div style="padding-left:16px">' + nav('Issues', IC.ticket) + nav('Projects', IC.chart, true) + '</div></div>';
+  const tab = (t, on) => '<span style="font-size:12px;padding:4px 10px;border-radius:6px;' + (on ? 'background:#3D4050;color:#E6E6E8;font-weight:600' : 'color:#A0A4B0') + '">' + t + '</span>';
+  const head = '<div style="flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-bottom:1px solid #3F4250"><span style="font-size:12.5px;color:#A0A4B0">Projects ›</span><b style="font-size:13.5px;color:#E6E6E8;margin-right:10px">' + esc(v.title) + '</b>' + tab('All issues', true) + tab('Active') + tab('Backlog') + '<span style="margin-left:auto">' + note + '</span></div>';
+  return '<style>.fmrun-lin .fmrun-k-mark{background:rgba(94,106,210,.30)!important;box-shadow:0 0 0 2px #7C86F0}</style><div class="fmrun-lin" style="position:absolute;inset:0;display:flex;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#2E303B;color:#E6E6E8">' + side +
+    '<div style="flex:1;min-width:0;display:flex;flex-direction:column">' + head + '<div style="flex:1;min-height:0;overflow:hidden">' + (v.groups || []).map((g) => grp(g) + (g.rows || []).map(row).join('')).join('') + '</div></div></div>';
+}
+const PD_TYPE = { task: 'M9 11l3 3 8-8M20 12v7H4V5h11', call: IC.phone, email: IC.mail, meeting: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M14 20a6 6 0 0 1 8-5.6', deadline: 'M5 21V4h10l-1 4 5 0-1 6H5' };
+function pipedriveActivities(v, V, fresh, note) {
+  const INK = '#192435', SUB = '#5D6777', LINE = '#E3E6EA', BLUE = '#3172E0', GREEN = '#2B8A3E';
+  const grid = 'grid-template-columns:28px 46px minmax(0,1.5fr) minmax(0,1.1fr) 130px 120px';
+  let k = 0;
+  const row = (r) => {
+    const i = k++;
+    return '<div class="' + (fresh ? 'fmrun-k-enter' : '') + '" style="' + (fresh ? 'animation-delay:' + (i * 0.12).toFixed(2) + 's;' : '') + 'display:grid;' + grid + ';align-items:center;height:33px;padding:0 10px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;color:' + INK + '">' +
+      '<span style="width:13px;height:13px;border:1px solid #B9BFC7;border-radius:2px"></span><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid #9AA2AE;justify-self:center"></span>' +
+      '<span style="display:flex;align-items:center;gap:7px;min-width:0">' + lic(PD_TYPE[r.type] || PD_TYPE.task, 13, INK) + '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.subject) + '</span></span>' +
+      '<span style="color:' + BLUE + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.deal || '') + '</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.user || '') + '</span>' +
+      '<span style="white-space:nowrap;' + (r.overdue ? 'color:#D93B3B;font-weight:700' : '') + '">' + esc(r.due || '') + '</span></div>';
+  };
+  const railIc = ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9 9h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h5M12 6v2M12 17v1', 'M9 4h6v3H9zM6 6h12v15H6zM9 13l2 2 4-4', 'M3 11l15-6v14L3 13zM7 13v5', IC.mail, IC.cal, 'M4 6h16v12H4zM8 10h4M8 14h8', 'M4 20V10M10 20V4M16 20v-7'];
+  const rail = '<div class="fmrun-side" style="width:44px;flex:none;background:#26236B;display:flex;flex-direction:column;align-items:center;gap:13px;padding:10px 0"><span class="fmrun-pd-logo" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center">' + appChip('pipedrive', 28) + '</span>' +
+    railIc.map((d, i) => '<span style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;' + (i === 5 ? 'background:#4B48B5;box-shadow:inset 0 0 0 2px #fff' : '') + '">' + lic(d, 16, '#fff') + '</span>').join('') + '</div>';
+  const tabs = ['To-do', 'Overdue', 'Today', 'Tomorrow', 'This week', 'Next week', 'Select period'].map((t) => '<span style="font-size:11.5px;font-weight:600;padding:3px 6px;border-radius:4px;' + (t === (v.filter || 'To-do') ? 'background:#E5EEFC;color:' + BLUE : 'color:' + INK) + '">' + t + '</span>').join('');
+  const typeIcons = ['call', 'meeting', 'task', 'deadline', 'email'].map((t) => '<span style="width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;' + (t === 'task' ? 'background:#E5EEFC' : '') + '">' + lic(PD_TYPE[t], 13, BLUE) + '</span>').join('');
+  const cnt = v.count || {};
+  return '<div style="position:absolute;inset:0;display:flex;font-family:\'Inter\',\'Lato\',system-ui,sans-serif;background:#fff;color:' + INK + '">' + rail +
+    '<div style="flex:1;min-width:0;display:flex;flex-direction:column">' +
+    '<div style="flex:none;height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid ' + LINE + '"><b style="font-size:15px">Activities</b><span style="margin-left:auto;display:flex;align-items:center;gap:7px;border:1px solid #C5CBD3;border-radius:999px;padding:5px 14px;font-size:12px;color:' + SUB + ';width:200px">' + lic(IC.search, 13, SUB) + 'Search Pipedrive</span><span style="width:28px;height:28px;border-radius:50%;border:1px solid #C5CBD3;display:flex;align-items:center;justify-content:center">' + lic('M12 6v12M6 12h12', 14, INK) + '</span><span style="margin-left:auto"></span></div>' +
+    '<div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 6px"><span style="display:flex;border:1px solid #C5CBD3;border-radius:5px;overflow:hidden"><span style="padding:4px 9px;background:#E5EEFC">' + lic('M4 6h16M4 12h16M4 18h16', 13, BLUE) + '</span><span style="padding:4px 9px">' + lic(IC.cal, 13, INK) + '</span></span>' +
+    '<span style="background:' + GREEN + ';color:#fff;font-size:12.5px;font-weight:700;border-radius:5px;padding:5px 12px">+ Activity</span><span style="border:1px solid #C5CBD3;border-radius:5px;padding:5px 10px;font-size:12px;font-weight:600">Propose times ▾</span>' +
+    '<span style="margin-left:auto;font-size:12.5px;color:' + INK + ';font-variant-numeric:tabular-nums">' + counter(cnt.from, cnt.to, true, fresh, V.dur) + '</span><span style="border:1px solid #C5CBD3;border-radius:5px;padding:5px 10px;font-size:12px;font-weight:600">&#9776; Everyone ▾</span></div>' +
+    '<div style="flex:none;display:flex;align-items:center;gap:6px;padding:4px 16px 8px"><span style="font-size:11.5px;font-weight:600;margin-right:4px">All</span>' + typeIcons + '<span style="margin-left:auto;display:flex;gap:4px">' + tabs + '</span></div>' +
+    (note ? '<div style="flex:none;padding:0 16px 8px">' + note + '</div>' : '') +
+    '<div style="flex:none;display:grid;' + grid + ';align-items:center;height:30px;padding:0 10px;border-top:1px solid ' + LINE + ';border-bottom:1px solid ' + LINE + ';background:#F5F6F7;font-size:12px;font-weight:600;color:' + INK + '"><span style="width:13px;height:13px;border:1px solid #B9BFC7;border-radius:2px;background:#fff"></span><span>Done</span><span>Subject</span><span>Deal</span><span>Assigned to user</span><span>Due date ▲</span></div>' +
+    '<div style="flex:1;min-height:0;overflow:hidden">' + (v.rows || []).map(row).join('') + '</div></div></div>';
+}
+function workLists(c, V, step) {
+  const views = c.views || [];
+  let cur = views[0];
+  views.forEach((v) => { if (V.on(v.key)) cur = v; });
+  if (!cur) return '';
+  const fresh = V.fresh(cur.key);
+  const cnt = cur.count || {};
+  const people = c.people && V.on('people') ? fmNote(c.people, V.enter('people')) : '';
+  const note = cur.app === 'pipedrive' ? people : '<span class="' + V.mark('count') + '" style="display:inline-flex;align-items:center;gap:8px">' + fmNote(cur.note || '') + '<span style="font-size:12px;color:' + (cur.app === 'linear' ? '#A0A4B0' : '#6D6E6F') + ';font-variant-numeric:tabular-nums">' + counter(cnt.from, cnt.to, true, fresh, V.dur) + '</span></span>';
+  if (cur.app === 'linear') return linearListView(cur, V, fresh, note);
+  if (cur.app === 'pipedrive') return pipedriveActivities(cur, V, fresh, people);
+  return asanaListView(cur, V, fresh, note);
+}
+FRAMES.WorkLists = workLists;
+
+/* ---------- TaskDetail (custom, candidate frame type "task-detail"): one task opened from a project list, with comments ---------- */
+/* Content: project, sections (as in WorkLists' Asana view), task (name, assignee, due, dueTone, project, description,
+   comments: author cast ID, time, text), comment (author, time, text: the new comment). Keys: task (the task panel opens),
+   comment (the new comment appears). Skin: Asana (project list left, task panel right). */
+function asanaTask(c, V, step) {
+  const t = c.task || {};
+  const open = V.on('task');
+  const cm = c.comment;
+  const ment = (s) => esc(s).replace(/@([A-Z][a-z]+(?: [A-Z][a-z]+)?)/g, '<span style="color:#4573D2;font-weight:600">@$1</span>');
+  const comment = (x, cls) => '<div class="' + (cls || '') + '" style="display:flex;gap:9px;align-items:flex-start;padding:6px 10px;border-radius:8px">' + avatar(x.author, 24) + '<div style="min-width:0;font-size:12.5px;line-height:1.45;color:#1E1F21"><b>' + esc((CAST[x.author] || { n: x.author }).n) + '</b> <span style="color:#6D6E6F;font-size:11.5px">' + esc(x.time) + '</span><div>' + ment(x.text) + '</div></div></div>';
+  const fld = (l, html) => '<div style="display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;min-height:27px;font-size:12.5px"><span style="color:#6D6E6F">' + l + '</span><span style="display:flex;align-items:center;gap:7px;color:#1E1F21">' + html + '</span></div>';
+  const panel = open
+    ? '<div class="' + V.enter('task') + '" style="flex:1;min-width:0;display:flex;flex-direction:column;border-left:1px solid #EDEAE9;background:#fff">' +
+      '<div style="flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #EDEAE9"><span style="display:inline-flex;align-items:center;gap:5px;border:1px solid #CFCBCB;border-radius:6px;padding:4px 10px;font-size:12px;color:#1E1F21">' + asanaIc('M6 12l4 4 8-8', 12, '#1E1F21') + 'Mark complete</span><span style="margin-left:auto;display:flex;gap:12px">' + [IC.link, 'M5 12h.01M12 12h.01M19 12h.01', 'M15 18l6-6-6-6M3 12h18'].map((d) => asanaIc(d, 15, '#6D6E6F')).join('') + '</span></div>' +
+      '<div style="flex:1;min-height:0;overflow:hidden;padding:12px 18px;display:flex;flex-direction:column;gap:6px"><div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px">' +
+      '<b style="font-size:18px;color:#1E1F21;margin-bottom:2px">' + esc(t.name) + '</b>' +
+      fld('Assignee', avatar(t.assignee, 22) + esc((CAST[t.assignee] || { n: t.assignee }).n)) +
+      fld('Due date', '<span style="width:22px;height:22px;border-radius:50%;border:1px solid #CFCBCB;display:flex;align-items:center;justify-content:center">' + asanaIc(IC.cal, 12, '#6D6E6F') + '</span><span style="color:' + (t.dueTone === 'soon' ? '#58A182' : t.dueTone === 'late' ? '#C92F54' : '#1E1F21') + '">' + esc(t.due) + '</span>') +
+      fld('Projects', '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #EDEAE9;border-radius:6px;padding:2px 8px"><span style="width:10px;height:10px;border-radius:3px;background:#4573D2"></span>' + esc(t.project || c.project) + '</span>') +
+      (t.description ? '<div style="font-size:12.5px;color:#6D6E6F;margin-top:8px">Description</div><div style="font-size:12.5px;color:#1E1F21;line-height:1.5">' + esc(t.description) + '</div>' : '') +
+      '</div><div style="flex:none;display:flex;flex-direction:column;gap:2px;border-top:1px solid #EDEAE9;padding-top:8px">' + (t.comments || []).map((x) => comment(x)).join('') +
+      (cm && V.on('comment') ? comment(cm, V.enter('comment') + V.mark('comment')) : '') + '</div></div>' +
+      '<div style="flex:none;display:flex;align-items:center;gap:9px;padding:10px 16px;border-top:1px solid #EDEAE9;background:#F9F8F8">' + avatar(c.me || (cm || {}).author, 24) + '<span style="flex:1;border:1px solid #CFCBCB;border-radius:6px;padding:7px 10px;font-size:12px;color:#9CA0A6;background:#fff">Add a comment</span></div></div>'
+    : '';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + asanaTop() + asanaHead(c.project) +
+    '<div style="flex:1;min-height:0;display:flex"><div style="' + (open ? 'width:300px;flex:none' : 'flex:1;min-width:0') + ';overflow:hidden">' + asanaRows(c, V, { narrow: open, selected: open ? t.name : null }) + '</div>' + panel + '</div></div>';
+}
+FRAMES.TaskDetail = asanaTask;
+SKINS.TaskDetail = { asana: asanaTask };
+
 function renderFrame(step, V) {
   const f = step.frame || {};
   const kind = f.type === 'custom' ? f.component : f.type;
@@ -1203,6 +1350,10 @@ const BADGE = {
     return '<span class="fmrun-badge ' + cls + '">' + icon + esc(txt) + '</span>';
   },
 };
+
+/* v1.3.12: a step can read from several apps (step.apps); step.app stays the first. */
+const stepApps = (st) => (Array.isArray(st.apps) && st.apps.length ? st.apps : [st.app]);
+const inApps = (st) => stepApps(st).map((a, i, all) => '<span style="display:flex;align-items:center;gap:5px">' + appChip(a, 14) + '<b>' + esc((APPS[a] || { n: a }).n) + (i < all.length - 1 ? ',' : '') + '</b></span>').join('');
 
 /* Timeline: lines appear one after another; each step holds briefly, the end state holds end.hold seconds. */
 function timeline(s) {
@@ -1232,7 +1383,7 @@ function renderCard(s, state) {
     const run = i === si && !final, done = i < si || final;
     const icon = run ? fmLogo(30) + '<span class="fmrun-spin"></span>' : done ? '<span class="fmrun-dn">' + svg(CHECK, 13, '#1E9E6E', 3.5) + '</span>' : '<span class="fmrun-num">' + (i + 1) + '</span>';
     const app = APPS[st.app] || { n: st.app };
-    let inner = '<div class="fmrun-verb">' + esc(st.title) + '</div><div class="fmrun-in"><span style="display:flex;align-items:center;gap:5px">in ' + appChip(st.app, 14) + '<b>' + esc(app.n) + '</b></span>' + (st.skill ? '<span class="fmrun-skill">Skill: ' + esc(st.skill) + '</span>' : '') + '</div>';
+    let inner = '<div class="fmrun-verb">' + esc(st.title) + '</div><div class="fmrun-in"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">in ' + inApps(st) + '</span>' + (st.skill ? '<span class="fmrun-skill">Skill: ' + esc(st.skill) + '</span>' : '') + '</div>';
     if (run) {
       inner += '<div class="fmrun-uses">' + (st.uses || []).map((u) => '<span class="fmrun-use">' + svg('M12 5v14M5 12l7 7 7-7', 11, '#1E9E6E', 3) + esc(u) + '</span>').join('') + '</div>' +
         st.lines.map((l, j) => '<div class="fmrun-ln ' + (l.type === 'judgment' ? 'fmrun-j' : 'fmrun-r') + (j === active ? ' fmrun-cur' : '') + (j > active ? ' fmrun-pending' : '') + '"><span>' + (l.type === 'judgment' ? agentIc(14, '#6557FF') : svg('M5 12h14M13 6l6 6-6 6', 13, '#A3A5B6', 2.4)) + '<span class="fmrun-lt">' + esc(l.text) + '</span></span></div>').join('');
@@ -1263,7 +1414,7 @@ function renderCompact(s, state) {
     '<div class="fmrun-cc-trig">' + svg('M13 2L4 14h7l-1 8 9-12h-7z', 13, '#6B6E83', 2.2) + '<span>' + esc(s.trigger.label) + ' · <b>' + esc(s.trigger.time) + '</b></span></div>' +
     '<div class="fmrun-cc-box"><div class="fmrun-frame fmrun-cc-frame">' + renderFrame(st, V) + '</div></div>' +
     '<div class="fmrun-cc-step"><div class="fmrun-cc-sh"><span class="fmrun-cc-n">' + (final ? 'Run complete' : 'Step ' + (si + 1) + ' of ' + n) + '</span>' + badge + '</div>' +
-    '<div class="fmrun-verb">' + esc(st.title) + '</div><div class="fmrun-in"><span style="display:flex;align-items:center;gap:5px">in ' + appChip(st.app, 14) + '<b>' + esc(app.n) + '</b></span></div>' +
+    '<div class="fmrun-verb">' + esc(st.title) + '</div><div class="fmrun-in"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">in ' + inApps(st) + '</span></div>' +
     '<div class="fmrun-cc-lines">' + lines + res + '</div></div>' +
     '<div class="fmrun-cc-dots" role="group" aria-label="Steps">' + dots + '</div></div>';
 }
@@ -1273,7 +1424,7 @@ function heroStep(s) {
   return (n >= 1 && s.steps[n - 1]) || s.steps[s.steps.length - 1];
 }
 function renderHero(s) {
-  const apps = [s.trigger.app, ...s.steps.map((x) => x.app)].filter((a, i, all) => i === 0 || a !== all[i - 1]);
+  const apps = [s.trigger.app, ...s.steps.flatMap((x) => stepApps(x))].filter((a, i, all) => i === 0 || a !== all[i - 1]);
   const chain = apps.map((a, i) => (i ? '<span class="fmrun-link"></span>' : '') + (a === 'flowmate'
     ? '<span class="fmrun-node" style="background:#EEECFF;border:1px solid #C9C2FF;box-shadow:0 0 0 5px rgba(101,87,255,.12)">' + svg(SP, 16, '#6557FF', 2.2) + '</span>'
     : '<span class="fmrun-node" style="background:#fff;border:1px solid #E6E7EE">' + appChip(a, 22) + '</span>')).join('');
@@ -1450,7 +1601,7 @@ function renderHero(s) {
   };
 
   function stripApps(s) {
-    return [s.trigger.app].concat(s.steps.map(function (x) { return x.app; })).filter(function (a, i, all) { return i === 0 || a !== all[i - 1]; });
+    return [s.trigger.app].concat([].concat.apply([], s.steps.map(function (x) { return stepApps(x); }))).filter(function (a, i, all) { return i === 0 || a !== all[i - 1]; });
   }
   function renderStrip(s) {
     var apps = stripApps(s);
@@ -1491,6 +1642,8 @@ function renderHero(s) {
     MailInbox: ['stream', 'count', 'details', 'picks', 'row-#'],
     SignedDoc: ['doc', 'terms', 'start', 'agreed', 'signers'],
     OrgProfile: ['org', 'notes', 'contact'],
+    WorkLists: ['people', 'count'],
+    TaskDetail: ['task', 'comment'],
     CampaignLeads: ['leads', 'stream', 'email', 'field-icebreaker', 'field-use-case', 'schedule', 'actions', 'count'],
   };
   var BADGES = { Supervised: 'Waits for your review', Assisted: 'Ready for you', Automated: 'Done' };
@@ -1529,6 +1682,7 @@ function renderHero(s) {
       var allowed = (KEYS[ft] || []).slice();
       if (f.type === 'crm-record') ((f.content || {}).fields || []).forEach(function (x) { if (x.key) allowed.push(x.key); });
       if (f.type === 'crm-record') ((f.content || {}).panels || []).forEach(function (p) { (p.items || []).forEach(function (x) { if (x.key) allowed.push(x.key); }); });
+      if (f.component === 'WorkLists') ((f.content || {}).views || []).forEach(function (x) { if (x.key) allowed.push(x.key); });
       if (f.component === 'SignedDoc') ((f.content || {}).sections || []).forEach(function (x) { if (x.key) allowed.push(x.key); });
       (st.lines || []).forEach(function (l) {
         (l.show || []).concat(l.mark || []).forEach(function (k) {
@@ -1537,7 +1691,7 @@ function renderHero(s) {
         });
       });
       // 6 apps
-      if (st.app && !APPS[st.app]) err(n + ': app "' + st.app + '" is not on this page (Apps collection).');
+      stepApps(st).forEach(function (a) { if (a && !APPS[a]) err(n + ': app "' + a + '" is not on this page (Apps collection).'); });
     });
     if (s.trigger && s.trigger.app && !APPS[s.trigger.app]) err('Trigger app "' + s.trigger.app + '" is not on this page (Apps collection).');
     // 2 at least one judgment line
