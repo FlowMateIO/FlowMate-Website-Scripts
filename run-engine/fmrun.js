@@ -1,8 +1,8 @@
-/*! FlowMate run animation engine v1.3.12. Plays a run script (run-script-spec.md) from the page's CMS data. */
+/*! FlowMate run animation engine v1.3.13. Plays a run script (run-script-spec.md) from the page's CMS data. */
 (function () {
   'use strict';
   if (window.FMRun) return;
-  var VERSION = '1.3.12';
+  var VERSION = '1.3.13';
   var APPS = { flowmate: { n: 'FlowMate', fm: true } };
   var CAST = {};
   var WS = { n: 'Brindlewood', logo: '' };
@@ -357,10 +357,11 @@ const FRAMES = {
 
   email(c, V) {
     const ps = (c.paragraphs || []).map((p, i) => '<span class="fmrun-fx ' + V.cls('paragraph-' + (i + 1)) + '">' + esc(p) + '</span>').join('');
-    const acts = (c.actions || []).map((a, i, all) => '<span class="fmrun-act" style="font-weight:700;padding:8px 16px;border-radius:10px;' + (i === all.length - 1 ? 'background:#6557FF;color:#fff' : 'background:#fff;border:1px solid #D9DAE3') + '">' + esc(a) + '</span>').join('');
+    /* v1.3.13: a "Send" action is Gmail's own blue Send button. */
+    const acts = (c.actions || []).map((a, i, all) => '<span class="fmrun-act" style="font-weight:700;padding:8px 16px;border-radius:' + (a === 'Send' ? '18px;background:#0B57D0;color:#fff' : '10px;' + (i === all.length - 1 ? 'background:#6557FF;color:#fff' : 'background:#fff;border:1px solid #D9DAE3')) + '">' + esc(a) + '</span>').join('');
     const bars = [110, 90, 120, 80, 100].map((w) => '<div style="display:flex;gap:16px;padding:10px 0;border-bottom:1px solid #F0F1F4"><span class="fmrun-sk" style="width:' + w + 'px"></span><span class="fmrun-sk" style="flex:1;background:#F3F4F7"></span></div>').join('');
     return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F6F8FC"><div style="height:52px;flex:none;display:flex;align-items:center;gap:16px;padding:0 16px">' + appChip('gmail', 24) + '<span style="flex:1;max-width:420px;height:34px;border-radius:17px;background:#E9EEF6"></span></div>' +
-      '<div style="flex:1;display:flex;min-height:0"><div class="fmrun-side" style="width:160px;flex:none;padding:4px 12px"><span style="display:inline-block;background:#C2E7FF;font-weight:700;padding:12px 18px;border-radius:14px">Compose</span></div><div style="flex:1;background:#fff;border-radius:14px 0 0 0;padding:10px 16px">' + bars + '</div></div>' +
+      '<div style="flex:1;display:flex;min-height:0"><div class="fmrun-side" style="width:160px;flex:none;padding:4px 12px"><span style="display:inline-block;background:#C2E7FF;font-weight:700;padding:12px 18px;border-radius:14px">Compose</span>' + (c.drafts ? '<div style="display:flex;flex-direction:column;gap:2px;margin-top:12px;font-size:12.5px"><div style="display:flex;padding:6px 10px;color:#1F1F1F">Inbox</div><div style="display:flex;padding:6px 10px;color:#1F1F1F">Sent</div><div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:0 15px 15px 0;background:#D3E3FD;font-weight:700;color:#001D35">Drafts<span class="' + V.cls('drafts') + '" style="font-variant-numeric:tabular-nums">' + esc(c.drafts) + '</span></div></div>' : '') + '</div><div style="flex:1;background:#fff;border-radius:14px 0 0 0;padding:10px 16px">' + bars + '</div></div>' +
       '<div class="' + V.cls('draft') + '" style="position:absolute;right:12px;bottom:0;width:min(470px,calc(100% - 24px));background:#fff;border-radius:10px 10px 0 0;box-shadow:0 8px 28px rgba(11,11,46,.22);display:flex;flex-direction:column"><div style="background:#F2F6FC;border-radius:10px 10px 0 0;padding:10px 14px;font-weight:700">Draft</div>' +
       '<div style="padding:9px 14px;border-bottom:1px solid #EEEEF3;color:#3A3C55">' + esc(c.to) + '</div><div style="padding:9px 14px;border-bottom:1px solid #EEEEF3;font-weight:700">' + esc(c.subject) + '</div>' +
       '<div style="padding:12px 14px;line-height:1.55;display:flex;flex-direction:column;gap:8px;min-height:150px">' + ps + '</div>' +
@@ -613,15 +614,17 @@ function hubspotRecord(c, V, step) {
   const contactF = fields.find((f) => /contact/i.test(f.label));
   const emailF = fields.find((f) => /email/i.test(f.label));
   const owner = CAST[c.owner] || { n: c.owner };
-  const about = [{ label: 'Company domain name', value: c.domain || String(c.title).toLowerCase() + '.com' }, { label: 'Company owner', value: owner.n }].concat(fields.filter((f) => f !== contactF && f !== emailF))
+  /* v1.3.13: content.object "deal" shows a deal record (Deals, About this deal, the deal's own fields). */
+  const isDeal = c.object === 'deal';
+  const about = (isDeal ? [] : [{ label: 'Company domain name', value: c.domain || String(c.title).toLowerCase() + '.com' }, { label: 'Company owner', value: owner.n }]).concat(fields.filter((f) => f !== contactF && f !== emailF))
     .map((f) => '<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:10.5px;color:' + SUB + '">' + esc(f.label) + '</span><span style="font-size:12px;color:' + INK + '">' + val(f) + '</span></div>').join('');
   const co = String(c.title || '?');
   const logo = (s) => '<span style="width:' + s + 'px;height:' + s + 'px;border-radius:6px;background:#FFEDE5;color:#C2410C;font-weight:800;font-size:' + Math.round(s * 0.5) + 'px;display:flex;align-items:center;justify-content:center;flex:none">' + esc(co.charAt(0)) + '</span>';
   const acts = [['Note', IC.note], ['Email', IC.mail], ['Call', IC.phone], ['Task', IC.task], ['Meeti...', IC.cal]].map((a) => '<span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:' + INK + '"><span style="width:24px;height:24px;border-radius:50%;border:1px solid #CBD6E2;display:flex;align-items:center;justify-content:center;color:' + SUB + '">' + lic(a[1], 11) + '</span>' + a[0] + '</span>').join('');
-  const head = card('<div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:' + INK + ';font-weight:600"><span style="display:flex;align-items:center;gap:4px">' + lic(IC.back, 11) + 'Companies</span><span>Actions ▾</span></div>' +
-    '<div style="display:flex;align-items:center;gap:8px">' + logo(28) + '<div style="min-width:0"><b style="font-size:15px;color:' + INK + ';display:block">' + esc(co) + '</b><span style="font-size:11px;color:#0091AE;text-decoration:underline">www.' + esc(c.domain || co.toLowerCase() + '.com') + '</span></div></div>' +
+  const head = card('<div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:' + INK + ';font-weight:600"><span style="display:flex;align-items:center;gap:4px">' + lic(IC.back, 11) + (isDeal ? 'Deals' : 'Companies') + '</span><span>Actions ▾</span></div>' +
+    '<div style="display:flex;align-items:center;gap:8px">' + logo(28) + '<div style="min-width:0"><b style="font-size:15px;color:' + INK + ';display:block">' + esc(co) + '</b>' + (isDeal ? '<span style="font-size:11px;color:' + SUB + '">' + esc(c.subtitle || '') : '<span style="font-size:11px;color:#0091AE;text-decoration:underline">www.' + esc(c.domain || co.toLowerCase() + '.com')) + '</span></div></div>' +
     '<div style="display:flex;justify-content:space-between">' + acts + '</div></div>');
-  const aboutCard = card('<div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;font-size:12px;color:' + INK + ';font-weight:700"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">⌄ About this company</span><span style="font-weight:600;font-size:11px;white-space:nowrap;flex:none;margin-left:6px">Actions ▾</span></div>' + about + '</div>', 'flex:1;min-height:0;overflow:hidden');
+  const aboutCard = card('<div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;font-size:12px;color:' + INK + ';font-weight:700"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">⌄ About this ' + (isDeal ? 'deal' : 'company') + '</span><span style="font-weight:600;font-size:11px;white-space:nowrap;flex:none;margin-left:6px">Actions ▾</span></div>' + about + '</div>', 'flex:1;min-height:0;overflow:hidden');
   const left = '<div style="width:196px;flex:none;display:flex;flex-direction:column;gap:8px;min-height:0">' + head + aboutCard + '</div>';
   const tab = (t, on) => '<span style="flex:1;text-align:center;padding:8px 0;font-size:12px;color:' + INK + ';' + (on ? 'background:#fff;font-weight:700' : 'background:#F5F8FA') + ';border-right:1px solid ' + LINE + '">' + esc(t) + '</span>';
   const hl = (l, v) => '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;color:' + SUB + ';text-transform:uppercase;letter-spacing:.04em">' + esc(l) + '</span><span style="font-size:12.5px;color:' + INK + ';font-weight:600;display:flex;align-items:center;gap:5px">' + v + '</span></div>';
@@ -641,7 +644,7 @@ function hubspotRecord(c, V, step) {
         : V.on('note')
         ? '<div class="' + V.mark('note') + V.enter('note') + '" style="border:1px solid rgba(242,84,91,.45);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;background:rgba(242,84,91,.06)"><div style="display:flex;align-items:center;gap:6px;font-size:11px;color:' + INK + ';white-space:nowrap">' + avatar(c.owner, 16) + '<span><b>Note</b> by ' + esc(owner.n) + '</span><span style="margin-left:auto;color:' + SUB + '">' + esc(nt.meta) + '</span></div><b style="font-size:12.5px;color:' + INK + '">' + esc(nt.title) + '</b>' + nt.lines.map((l) => '<span style="font-size:12px;line-height:1.45;color:' + INK + '">' + esc(l) + '</span>').join('') + '</div>'
         : '<div style="border:1px solid ' + LINE + ';border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:7px"><span class="fmrun-sk" style="width:45%"></span><span class="fmrun-sk" style="width:85%"></span><span class="fmrun-sk" style="width:70%"></span></div>') +
-      (nt.next ? '<div style="border:1px solid ' + LINE + ';border-radius:4px;padding:9px 12px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:' + SUB + '"><span style="color:' + INK + '"><b>' + esc(nt.next.kind) + '</b> by ' + esc(nt.next.by) + '</span><span style="white-space:nowrap">' + esc(nt.next.when) + '</span></div><span style="font-size:12px;color:' + TEAL + '">' + esc(nt.next.title) + '</span></div>' : '') +
+      (nt.next ? '<div class="' + V.cls('next') + '" style="border:1px solid ' + LINE + ';border-radius:4px;padding:9px 12px;display:flex;flex-direction:column;gap:6px' + (nt.next.kind === 'Note' ? ';border-color:rgba(242,84,91,.45);background:rgba(242,84,91,.06)' : '') + '"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:' + SUB + '"><span style="color:' + INK + '"><b>' + esc(nt.next.kind) + '</b> by ' + esc(nt.next.by) + '</span><span style="white-space:nowrap">' + esc(nt.next.when) + '</span></div><span style="font-size:12px;color:' + (nt.next.kind === 'Note' ? INK : TEAL) + '">' + esc(nt.next.title) + '</span></div>' : '') +
       '</div>', 'flex:1;min-height:0;overflow:hidden') + '</div>' : '';
   const mid = nt ? midNote : '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">' +
     card('<div style="display:flex">' + tab('Overview', true) + tab('Activities') + tab('Intelligence') + '</div>', 'overflow:hidden') +
@@ -1011,23 +1014,25 @@ function gmailInbox(c, V, step) {
   const cnt = c.count || {};
   const showD = V.on('details'), showP = V.on('picks');
   const rows = c.rows || [];
-  const row = (r, i, filler) => '<div class="' + (filler ? '' : V.mark('row-' + (i + 1)) + (r.pick ? V.mark('picks') : '')) + '" style="display:grid;grid-template-columns:20px 20px 160px minmax(0,1fr) 54px;gap:10px;align-items:center;height:34px;padding:0 14px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;color:' + INK + ';background:' + (r.unread === false ? '#F2F6FC' : '#fff') + '">' +
+  /* v1.3.13: content.pickExpand opens the picked row once "picks" shows: its full preview on a second line. */
+  const row = (r, i, filler) => { const ex = !filler && r.pick && showP && c.pickExpand; return (ex ? '<div class="' + V.mark('row-' + (i + 1)) + V.mark('picks') + '" style="border-bottom:1px solid ' + LINE + ';background:#fff">' : '') + '<div class="' + (filler || ex ? '' : V.mark('row-' + (i + 1)) + (r.pick ? V.mark('picks') : '')) + '" style="display:grid;grid-template-columns:20px 20px 160px minmax(0,1fr) 54px;gap:10px;align-items:center;height:34px;padding:0 14px;' + (ex ? '' : 'border-bottom:1px solid ' + LINE + ';') + 'font-size:12.5px;color:' + INK + ';background:' + (ex ? '#fff' : r.unread === false ? '#F2F6FC' : '#fff') + '">' +
     '<span style="width:13px;height:13px;border:1.5px solid #A0A4A8;border-radius:2px"></span>' + lic('M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', 15, '#A0A4A8') +
     '<span style="display:flex;align-items:center;gap:6px;min-width:0"><b style="font-weight:' + (r.unread === false ? 400 : 700) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.from) + '</b></span>' +
-    '<span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.subject) + '</b>' + (showD || filler ? '<span class="' + (!filler && V.fresh('details') ? 'fmrun-k-enter' : '') + '" style="color:' + SUB + ';animation-delay:' + (i * 0.12).toFixed(2) + 's"> - ' + esc(r.snippet || '') + '</span>' : '') + '</span>' + (!filler && r.pick && showP ? fmNote('Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</span>' +
-    '<span style="text-align:right;font-size:11.5px;font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.time) + '</span></div>';
+    '<span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.subject) + '</b>' + ((showD || filler) && !ex ? '<span class="' + (!filler && V.fresh('details') ? 'fmrun-k-enter' : '') + '" style="color:' + SUB + ';animation-delay:' + (i * 0.12).toFixed(2) + 's"> - ' + esc(r.snippet || '') + '</span>' : '') + '</span>' + (!filler && r.pick && showP ? fmNote(c.pickNote || 'Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</span>' +
+    '<span style="text-align:right;font-size:11.5px;font-weight:' + (r.unread === false ? 400 : 700) + '">' + esc(r.time) + '</span></div>' +
+    (ex ? '<div class="' + (V.fresh('picks') ? 'fmrun-k-enter' : '') + '" style="padding:0 14px 10px 234px;font-size:12.5px;line-height:1.45;color:' + INK + '">' + esc(r.snippet || '') + '</div></div>' : ''); };
   const body = streamWrap(rows.map((r, i) => row(r, i, false)).join(''), (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
   const nv = (t, d, on, n) => '<div style="display:flex;align-items:center;gap:14px;height:30px;padding:0 12px 0 22px;border-radius:0 15px 15px 0;font-size:12.5px;' + (on ? 'background:#D3E3FD;font-weight:700;color:#001D35' : 'color:' + INK) + '">' + lic(d, 16, on ? '#001D35' : SUB) + '<span style="flex:1">' + t + '</span>' + (n ? '<span class="' + (on ? V.mark('count') : '') + '" style="font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums">' + n + '</span>' : '') + '</div>';
   const inboxN = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
   const side = '<div class="fmrun-side" style="width:200px;flex:none;display:flex;flex-direction:column;gap:2px;padding:4px 0 0">' +
     '<span style="align-self:flex-start;margin:0 0 10px 8px;display:inline-flex;align-items:center;gap:12px;background:#C2E7FF;border-radius:16px;padding:14px 20px;font-size:13px;font-weight:600;color:#001D35">' + lic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', 17, '#001D35') + 'Compose</span>' +
-    nv('Inbox', IC.inbox, true, inboxN) + nv('Starred', 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z') + nv('Snoozed', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') + nv('Sent', 'M3 11l18-8-8 18-2-8z') + nv('Drafts', IC.note) + '</div>';
+    nv('Inbox', IC.inbox, !c.query, c.query ? '' : inboxN) + nv('Starred', 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z') + nv('Snoozed', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') + nv('Sent', 'M3 11l18-8-8 18-2-8z') + nv('Drafts', IC.note) + '</div>';
   const top_ = '<div style="height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px">' + lic('M4 7h16M4 12h16M4 17h16', 18, SUB) + appChip(step.app, 26) + '<span style="font-size:19px;color:' + SUB + ';margin-right:40px">Gmail</span>' +
-    '<span style="flex:1;max-width:520px;height:40px;border-radius:20px;background:#E9EEF6;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:13px;color:' + SUB + '">' + lic(IC.search, 16, SUB) + 'is:unread</span><span style="margin-left:auto;display:flex;align-items:center;gap:10px">' + wsTile(22, 5, '#1F4D3A', '#F2C27B') + avatar(c.user || 'jordan-reyes', 28) + '</span></div>';
+    '<span style="flex:1;max-width:520px;height:40px;border-radius:20px;background:#E9EEF6;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:13px;color:' + SUB + '">' + lic(IC.search, 16, SUB) + '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (c.query ? 'color:#1F1F1F' : '') + '">' + esc(c.query || 'is:unread') + '</span></span><span style="margin-left:auto;display:flex;align-items:center;gap:10px">' + wsTile(22, 5, '#1F4D3A', '#F2C27B') + avatar(c.user || 'jordan-reyes', 28) + '</span></div>';
   const tabs = '<div style="display:flex;border-bottom:1px solid ' + LINE + '">' + [['Primary', 1], ['Promotions'], ['Social'], ['Updates']].map((t) => '<span style="width:160px;display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:12.5px;' + (t[1] ? 'color:#0B57D0;font-weight:700;border-bottom:3px solid #0B57D0' : 'color:' + SUB) + '">' + lic(t[1] ? IC.inbox : 'M4 7h16v12H4zM4 7l2-3h12l2 3', 15, t[1] ? '#0B57D0' : SUB) + t[0] + '</span>').join('') + '</div>';
   return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#F8FAFD;font-family:\'Inter\',\'Lato\',system-ui,sans-serif">' + top_ +
     '<div style="flex:1;min-height:0;display:flex">' + side + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;border-radius:16px 0 0 0;margin-right:0">' +
-    '<div style="height:40px;flex:none;display:flex;align-items:center;gap:18px;padding:0 18px;color:' + SUB + '"><span style="width:13px;height:13px;border:1.5px solid #A0A4A8;border-radius:2px"></span>' + lic('M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4', 15, SUB) + '<span style="margin-left:auto;font-size:11.5px">1-50 of many</span></div>' + tabs +
+    '<div style="height:40px;flex:none;display:flex;align-items:center;gap:18px;padding:0 18px;color:' + SUB + '"><span style="width:13px;height:13px;border:1.5px solid #A0A4A8;border-radius:2px"></span>' + lic('M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4', 15, SUB) + (c.query ? '<span class="' + V.mark('count') + '" style="margin-left:auto;font-size:11.5px;font-weight:700;color:#1F1F1F;padding:2px 6px;font-variant-numeric:tabular-nums">' + inboxN + ' ' + esc(String(cnt.to || '').replace(/^[\d,]+\s*/, '')) + '</span></div>' : '<span style="margin-left:auto;font-size:11.5px">1-50 of many</span></div>' + tabs) +
     '<div class="fmrun-listbox">' + body + '</div></div></div></div>';
 }
 FRAMES.MailInbox = gmailInbox;
@@ -1086,7 +1091,7 @@ function outlookInbox(c, V, step) {
   const row = (r, i, filler) => '<div class="' + (filler ? '' : V.mark('row-' + (i + 1)) + (r.pick ? V.mark('picks') : '')) + '" style="display:flex;gap:10px;padding:7px 14px 7px 12px;border-bottom:1px solid ' + OL.LINE + ';background:#fff;box-shadow:inset 3px 0 0 ' + (r.unread === false ? 'transparent' : OL.BLUE) + '">' +
     initials(r.from, 30) + '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">' +
     '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + OL.INK + '">' + esc(r.from) + '</b><span style="font-size:11px;color:' + OL.SUB + ';flex:none">' + esc(r.time) + '</span></div>' +
-    '<div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:12px;font-weight:700;color:' + OL.BLUE + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.subject) + '</span>' + (!filler && r.pick && showP ? fmNote('Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-size:12px;font-weight:700;color:' + OL.BLUE + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.subject) + '</span>' + (!filler && r.pick && showP ? fmNote(c.pickNote || 'Needs your answer', V.fresh('picks') ? 'fmrun-k-enter' : '') : '') + '</div>' +
     '<span class="' + (!filler && V.fresh('details') ? 'fmrun-k-enter' : '') + '" style="animation-delay:' + (i * 0.12).toFixed(2) + 's;font-size:11.5px;color:' + OL.SUB + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px">' + (showD || filler ? esc(r.snippet || '') : '') + '</span></div></div>';
   const body = streamWrap(rows.map((r, i) => row(r, i, false)).join(''), (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
   const n = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
@@ -1332,6 +1337,63 @@ function asanaTask(c, V, step) {
 }
 FRAMES.TaskDetail = asanaTask;
 SKINS.TaskDetail = { asana: asanaTask };
+
+/* ---------- v1.3.13: DealList (custom, candidate frame type "deal-list"): HubSpot ----------
+   The Deals index in table view, built abstract from Frank's screenshot (2026-12-15): navy top bar, Deals header with
+   view toggle and pipeline, orange Actions, Import and Create deal, view tabs (My deals active), filter row, table with
+   Deal name, Deal stage, Amount, Deal owner, Last activity date (sorted) and Next activity date. Insights are hidden.
+   Content: view, pipeline, count (from, to: records before the filter), filtered (records after it), filters
+   (label, value: the set filters, shown with "filter"), note (FlowMate annotation on the kept rows), stream, rows
+   (name, stage, amount, owner, last, next, quiet). Keys: stream, count, filter (filters set, rows without quiet
+   leave the list), quiet (one highlight around the quiet rows plus the note), row-n. */
+function hubspotDeals(c, V, step) {
+  const INK = '#33475B', SUB = '#516F90', LINE = '#DFE3EB', LINK = '#0091AE', ORANGE = '#FF7A59', NAV = '#2D3E50';
+  const cnt = c.count || {};
+  const showF = V.on('filter'), showQ = V.on('quiet');
+  const all = c.rows || [];
+  const rows = showF ? all.filter((r) => r.quiet) : all;
+  const nQ = rows.filter((r) => r.quiet).length;
+  const grid = 'grid-template-columns:14px minmax(0,1.3fr) minmax(0,1.45fr) 62px minmax(0,1fr) 100px 92px';
+  const chev = '<svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true" style="flex:none"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const box = '<span style="width:13px;height:13px;border:1px solid #CBD6E2;border-radius:2px;display:block;background:#fff"></span>';
+  const owner = (id) => '<span style="display:flex;align-items:center;gap:6px;min-width:0">' + avatar(id, 18) + '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc((CAST[id] || { n: id }).n) + '</span></span>';
+  const cell = (t, extra) => '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (extra || '') + '">' + t + '</span>';
+  const row = (r, i, filler) => '<div class="' + (filler ? '' : V.mark('row-' + (i + 1)) + (showF && !filler ? V.enter('filter') : '')) + '" style="display:grid;' + grid + ';gap:12px;align-items:center;height:34px;padding:0 12px;border-bottom:1px solid ' + LINE + ';font-size:12px;color:' + INK + ';background:#fff;animation-delay:' + (i * 0.08).toFixed(2) + 's">' +
+    box + cell(esc(r.name), 'color:' + LINK + ';font-weight:600') + cell(esc(r.stage)) + cell(esc(r.amount)) + owner(r.owner || c.user) +
+    cell(esc(r.last), r.quiet && showQ ? 'font-weight:700' : '') + cell(esc(r.next || '--'), r.next ? '' : 'color:#7C98B6') + '</div>';
+  const showRows = '<div class="' + V.mark('quiet') + '" style="border-radius:3px">' + rows.slice(0, nQ).map((r, i) => row(r, i, false)).join('') + '</div>' + rows.slice(nQ).map((r, i) => row(r, i + nQ, false)).join('');
+  const body = streamWrap(showRows, (c.stream || []).map((r, i) => row(r, i, true)).join(''), rows.length, (c.stream || []).length, V);
+  const nav = ['Contacts', 'Conversations', 'Marketing', 'Sales', 'Commerce', 'Service', 'Automation', 'Reporting'].map((t) => '<span style="display:inline-flex;align-items:center;gap:4px;color:#fff;font-size:11.5px;white-space:nowrap">' + t + chev + '</span>').join('');
+  const n = counter(cnt.from, String(cnt.to || '').replace(/\D+$/, ''), V.on('count'), V.fresh('count'), V.dur);
+  const recs = showF && c.filtered ? '<span class="' + V.enter('filter') + '">' + esc(c.filtered) + '</span>' : '<span class="' + V.mark('count') + '" style="font-variant-numeric:tabular-nums">' + n + ' records</span>';
+  const btn = (t, fill) => '<span style="font-size:11.5px;font-weight:600;white-space:nowrap;border-radius:3px;padding:6px 11px;' + (fill ? 'background:' + ORANGE + ';color:#fff;border:1px solid ' + ORANGE : 'background:#fff;color:' + ORANGE + ';border:1px solid ' + ORANGE) + '">' + t + '</span>';
+  const tab = (t, on, x) => '<span style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:12px;white-space:nowrap;border:1px solid ' + LINE + ';margin-left:-1px;' + (on ? 'background:#fff;color:' + INK + ';border-bottom-color:#fff;border-top:2px solid ' + INK : 'background:#F5F8FA;color:' + SUB) + '">' + esc(t) + (x ? '<span style="color:' + SUB + '">×</span>' : '') + '</span>';
+  const tabs = tab('All deals', false, true) + tab(c.view || 'My deals', true) + '<span style="padding:8px 14px;font-size:12px;color:' + LINK + ';font-weight:600;white-space:nowrap">+ Add view (2/50)</span><span style="padding:8px 4px;font-size:12px;color:' + LINK + ';font-weight:600;white-space:nowrap">All views</span>';
+  const fset = {};
+  (c.filters || []).forEach((f) => { fset[f.label] = f.value; });
+  const fbtn = (t) => showF && fset[t]
+    ? '<span class="' + V.enter('filter') + V.mark('filter') + '" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;white-space:nowrap;color:' + INK + ';background:#E5F5F8;border:1px solid #7FD1DE;border-radius:3px;padding:3px 8px">' + esc(t) + ': <span style="font-weight:400">' + esc(fset[t]) + '</span>' + chev + '</span>'
+    : '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:' + LINK + ';white-space:nowrap">' + esc(t) + chev + '</span>';
+  const nf = showF ? (c.filters || []).length : 0;
+  const filtersRow = ['Deal owner', 'Last activity date', 'Next activity date'].map(fbtn).join('') + '<span style="font-size:11.5px;font-weight:600;color:' + LINK + ';white-space:nowrap">Advanced filters (' + nf + ')</span>';
+  const head = '<div style="display:grid;' + grid + ';gap:12px;align-items:center;height:32px;padding:0 12px;background:#F5F8FA;border-bottom:1px solid ' + LINE + ';font-size:10px;font-weight:700;color:' + INK + ';letter-spacing:.03em"><span>' + box + '</span><span>DEAL NAME</span><span>DEAL STAGE</span><span>AMOUNT</span><span>DEAL OWNER</span><span style="background:#EAF0F6;margin:-10px -6px;padding:10px 6px;white-space:nowrap">LAST ACTIVITY ▲</span><span style="white-space:nowrap">NEXT ACTIVITY</span></div>';
+  const note = c.note && showQ ? fmNote(c.note, V.fresh('quiet') ? 'fmrun-k-enter' : '') : '';
+  return '<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;font-family:\'Lexend Deca\',\'Inter\',\'Lato\',system-ui,sans-serif">' +
+    '<div style="height:38px;flex:none;background:' + NAV + ';display:flex;align-items:center;gap:16px;padding:0 14px;overflow:hidden">' + appChip(step.app, 20) + nav + '<span style="margin-left:auto;display:flex;align-items:center;gap:8px">' + wsTile(20, 5, '#1F4D3A', '#F2C27B') + avatar(c.user || 'rohan-kapoor', 22) + '</span></div>' +
+    '<div style="flex:none;padding:12px 18px 0">' +
+    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><div style="display:flex;flex-direction:column"><span style="display:flex;align-items:center;gap:6px;font-size:21px;color:' + INK + ';font-weight:600">Deals' + chev + '</span><span style="font-size:11px;color:' + SUB + '">' + recs + '</span></div>' +
+    '<span style="display:flex;border:1px solid #CBD6E2;border-radius:3px;overflow:hidden"><span style="padding:4px 6px;background:#EAF0F6;color:' + INK + '">' + lic('M4 6h16M4 12h16M4 18h16', 13) + '</span><span style="padding:4px 6px;color:' + SUB + '">' + lic('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', 13) + '</span></span>' +
+    '<span style="display:flex;align-items:center;gap:20px;border:1px solid #CBD6E2;border-radius:3px;padding:5px 9px;font-size:11.5px;color:' + INK + ';background:#F5F8FA">' + esc(c.pipeline || 'Sales pipeline') + chev + '</span>' +
+    '<span style="margin-left:auto;display:flex;gap:8px">' + btn('Actions ▾') + btn('Import') + btn('Create deal', true) + '</span></div>' +
+    '<div style="display:flex;align-items:flex-end;border-bottom:1px solid ' + LINE + '">' + tabs + '</div>' +
+    '<div style="display:flex;align-items:center;gap:16px;padding:9px 0;min-width:0;overflow:hidden">' + filtersRow + '</div></div>' +
+    '<div style="flex:1;min-height:0;display:flex;flex-direction:column;margin:0 18px;border:1px solid ' + LINE + ';border-bottom:0">' +
+    '<div style="height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid ' + LINE + '"><span style="width:190px;height:26px;border:1px solid #CBD6E2;border-radius:3px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11.5px;color:#7C98B6">Search name or description' + lic(IC.search, 12, LINK) + '</span>' + note +
+    '<span style="margin-left:auto;font-size:11.5px;font-weight:600;color:' + INK + ';background:#EAF0F6;border:1px solid #CBD6E2;border-radius:3px;padding:4px 10px">Export</span><span style="font-size:11.5px;font-weight:600;color:' + INK + ';background:#EAF0F6;border:1px solid #CBD6E2;border-radius:3px;padding:4px 10px;white-space:nowrap">Edit columns</span></div>' +
+    head + '<div class="fmrun-listbox">' + body + '</div></div></div>';
+}
+FRAMES.DealList = hubspotDeals;
+SKINS.DealList = { hubspot: hubspotDeals };
 
 function renderFrame(step, V) {
   const f = step.frame || {};
@@ -1624,9 +1686,9 @@ function renderHero(s) {
   var KEYS = {
     meeting: ['moments', 'markers'],
     workspace: ['rules', 'rule-#', 'memory', 'output', 'path'],
-    'crm-record': ['note', 'activity', 'stage', 'record', 'search'],
+    'crm-record': ['note', 'activity', 'stage', 'record', 'search', 'next'],
     'task-list': ['rows', 'row-#', 'assignees', 'dates'],
-    email: ['draft', 'paragraph-#', 'actions', 'item-#'],
+    email: ['draft', 'paragraph-#', 'actions', 'item-#', 'drafts'],
     InvoiceList: ['stream', 'count', 'due', 'history', 'row-#'],
     chat: ['message-#', 'card', 'actions', 'inputs'],
     'lead-list': ['rows', 'row-#', 'stream', 'count', 'titles', 'scores', 'reasons', 'status', 'comments', 'icebreakers'],
@@ -1640,6 +1702,7 @@ function renderHero(s) {
     DayCalendar: ['events', 'declined', 'focus'],
     TaskInbox: ['stream', 'count', 'details', 'due', 'row-#'],
     MailInbox: ['stream', 'count', 'details', 'picks', 'row-#'],
+    DealList: ['stream', 'count', 'filter', 'quiet', 'row-#'],
     SignedDoc: ['doc', 'terms', 'start', 'agreed', 'signers'],
     OrgProfile: ['org', 'notes', 'contact'],
     WorkLists: ['people', 'count'],
@@ -1703,7 +1766,11 @@ function renderHero(s) {
     var acts = allStrings(lastC.actions || [], []).join(' | ');
     if (s.autonomy === 'Automated' && /approve/i.test(acts)) err('Automated run ends on an approve action.');
     if (s.autonomy === 'Automated' && !acts) warn('Automated run should end on actions to inspect or stop it.');
-    if ((s.autonomy === 'Supervised' || s.autonomy === 'Assisted') && !/approve|edit/i.test(acts)) err(s.autonomy + ' run should end on actions to edit or approve.');
+    if (s.autonomy === 'Supervised' && !/approve|edit/i.test(acts)) err(s.autonomy + ' run should end on actions to edit or approve.');
+    /* v1.3.13: an Assisted run may end on a summary after the draft; the control moment then sits in the hero step (e.g. a draft with Send). */
+    var heroC = s.hero && s.hero.step && s.steps[Number(s.hero.step) - 1] ? ((s.steps[Number(s.hero.step) - 1].frame || {}).content || {}) : {};
+    var aActs = acts + ' | ' + allStrings(heroC.actions || [], []).join(' | ');
+    if (s.autonomy === 'Assisted' && !/approve|edit|send|review/i.test(aActs)) err('Assisted run should end on, or show as its hero, actions to edit, review or send.');
     // cast ids
     var castIds = [];
     s.steps.forEach(function (st) {
